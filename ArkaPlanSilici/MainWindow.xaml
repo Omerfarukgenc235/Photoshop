@@ -5,6 +5,10 @@
         Background="#1E1E1E" Foreground="#E6E6E6" FontFamily="Segoe UI" FontSize="13"
         PreviewKeyDown="Window_KeyDown" Loaded="Window_Loaded">
     <Window.Resources>
+        <!-- ScrollViewer köşesindeki açık gri kareyi koyu yap -->
+        <SolidColorBrush x:Key="{x:Static SystemColors.ControlBrushKey}" Color="#171717"/>
+
+        <!-- ================= Butonlar ================= -->
         <Style TargetType="Button">
             <Setter Property="Background" Value="#3A3A40"/>
             <Setter Property="Foreground" Value="White"/>
@@ -61,11 +65,279 @@
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Margin" Value="0,16,0,4"/>
         </Style>
+
+        <!-- B / I gibi aç-kapa düğmeleri -->
+        <Style x:Key="Chip" TargetType="ToggleButton">
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Width" Value="38"/>
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="Margin" Value="0,0,6,0"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="bd" CornerRadius="6" Background="#3A3A40">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="Opacity" Value="0.85"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="#0A84FF"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- ================= CheckBox ================= -->
         <Style TargetType="CheckBox">
-            <Setter Property="Margin" Value="0,6,0,0"/>
+            <Setter Property="Margin" Value="0,8,0,0"/>
+            <Setter Property="Foreground" Value="#E6E6E6"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <StackPanel Orientation="Horizontal" Background="Transparent">
+                            <Border x:Name="box" Width="18" Height="18" CornerRadius="5" Background="#1E1E1E"
+                                    BorderBrush="#666" BorderThickness="1.5" VerticalAlignment="Center">
+                                <Path x:Name="tick" Data="M3,8 L6.5,11.5 L12.5,4.5" Stroke="White" StrokeThickness="2"
+                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                      Visibility="Collapsed"/>
+                            </Border>
+                            <ContentPresenter Margin="8,0,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="box" Property="BorderBrush" Value="#0A84FF"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="box" Property="Background" Value="#0A84FF"/>
+                                <Setter TargetName="box" Property="BorderBrush" Value="#0A84FF"/>
+                                <Setter TargetName="tick" Property="Visibility" Value="Visible"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- ================= Slider (ince çizgi + yuvarlak tutamaç) ================= -->
+        <Style x:Key="SlThumb" TargetType="Thumb">
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Thumb">
+                        <Grid Width="18" Height="18" Background="Transparent">
+                            <Ellipse x:Name="el" Width="14" Height="14" Fill="White" Stroke="#0A84FF" StrokeThickness="2"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="el" Property="Fill" Value="#DCEBFF"/>
+                            </Trigger>
+                            <Trigger Property="IsDragging" Value="True">
+                                <Setter TargetName="el" Property="Fill" Value="#0A84FF"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="SlFill" TargetType="RepeatButton">
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="IsTabStop" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RepeatButton">
+                        <Border Height="4" Background="#0A84FF" CornerRadius="2" VerticalAlignment="Center"/>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="SlTrans" TargetType="RepeatButton">
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="IsTabStop" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RepeatButton">
+                        <Border Background="Transparent"/>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
         <Style TargetType="Slider">
-            <Setter Property="Margin" Value="0,2,0,0"/>
+            <Setter Property="Margin" Value="0,4,0,0"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="IsMoveToPointEnabled" Value="True"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Slider">
+                        <Grid Height="22" Background="Transparent" SnapsToDevicePixels="True">
+                            <Border Height="4" CornerRadius="2" Background="#48484F" VerticalAlignment="Center" Margin="2,0"/>
+                            <Track x:Name="PART_Track">
+                                <Track.DecreaseRepeatButton>
+                                    <RepeatButton Style="{StaticResource SlFill}" Command="Slider.DecreaseLarge"/>
+                                </Track.DecreaseRepeatButton>
+                                <Track.Thumb>
+                                    <Thumb Style="{StaticResource SlThumb}"/>
+                                </Track.Thumb>
+                                <Track.IncreaseRepeatButton>
+                                    <RepeatButton Style="{StaticResource SlTrans}" Command="Slider.IncreaseLarge"/>
+                                </Track.IncreaseRepeatButton>
+                            </Track>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- ================= ScrollBar (ince, yuvarlak, koyu) ================= -->
+        <Style x:Key="SbThumb" TargetType="Thumb">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Thumb">
+                        <Border x:Name="bd" Background="#5A5A62" CornerRadius="4" Margin="2"/>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="#7C7C86"/>
+                            </Trigger>
+                            <Trigger Property="IsDragging" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="#0A84FF"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="SbPage" TargetType="RepeatButton">
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="IsTabStop" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RepeatButton">
+                        <Border Background="Transparent"/>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <ControlTemplate x:Key="SbVertical" TargetType="ScrollBar">
+            <Grid Width="12" Background="Transparent">
+                <Track x:Name="PART_Track" IsDirectionReversed="True">
+                    <Track.DecreaseRepeatButton>
+                        <RepeatButton Style="{StaticResource SbPage}" Command="ScrollBar.PageUpCommand"/>
+                    </Track.DecreaseRepeatButton>
+                    <Track.Thumb>
+                        <Thumb Style="{StaticResource SbThumb}"/>
+                    </Track.Thumb>
+                    <Track.IncreaseRepeatButton>
+                        <RepeatButton Style="{StaticResource SbPage}" Command="ScrollBar.PageDownCommand"/>
+                    </Track.IncreaseRepeatButton>
+                </Track>
+            </Grid>
+        </ControlTemplate>
+        <ControlTemplate x:Key="SbHorizontal" TargetType="ScrollBar">
+            <Grid Height="12" Background="Transparent">
+                <Track x:Name="PART_Track">
+                    <Track.DecreaseRepeatButton>
+                        <RepeatButton Style="{StaticResource SbPage}" Command="ScrollBar.PageLeftCommand"/>
+                    </Track.DecreaseRepeatButton>
+                    <Track.Thumb>
+                        <Thumb Style="{StaticResource SbThumb}"/>
+                    </Track.Thumb>
+                    <Track.IncreaseRepeatButton>
+                        <RepeatButton Style="{StaticResource SbPage}" Command="ScrollBar.PageRightCommand"/>
+                    </Track.IncreaseRepeatButton>
+                </Track>
+            </Grid>
+        </ControlTemplate>
+        <Style TargetType="ScrollBar">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Template" Value="{StaticResource SbVertical}"/>
+            <Style.Triggers>
+                <Trigger Property="Orientation" Value="Horizontal">
+                    <Setter Property="Template" Value="{StaticResource SbHorizontal}"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- ================= ComboBox (yazı tipi seçici) ================= -->
+        <Style x:Key="ComboToggle" TargetType="ToggleButton">
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="bd" Background="#1E1E1E" BorderBrush="#555" BorderThickness="1" CornerRadius="7">
+                            <Path HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,11,0"
+                                  Data="M0,0 L4.5,4.5 L9,0" Stroke="#B0B0B5" StrokeThickness="1.6"
+                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="BorderBrush" Value="#0A84FF"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="bd" Property="BorderBrush" Value="#0A84FF"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style TargetType="ComboBoxItem">
+            <Setter Property="Foreground" Value="#E6E6E6"/>
+            <Setter Property="Padding" Value="10,6"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBoxItem">
+                        <Border x:Name="bd" Margin="2,1" Padding="{TemplateBinding Padding}" CornerRadius="5" Background="Transparent">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsHighlighted" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="#3E3E45"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="#0A84FF"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="DarkCombo" TargetType="ComboBox">
+            <Setter Property="Foreground" Value="#F0F0F0"/>
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="ScrollViewer.CanContentScroll" Value="True"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBox">
+                        <Grid>
+                            <ToggleButton Style="{StaticResource ComboToggle}" ClickMode="Press"
+                                          IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"/>
+                            <ContentPresenter IsHitTestVisible="False" Margin="10,0,28,0"
+                                              VerticalAlignment="Center" HorizontalAlignment="Left"
+                                              Content="{TemplateBinding SelectionBoxItem}"
+                                              ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"/>
+                            <Popup IsOpen="{TemplateBinding IsDropDownOpen}" Placement="Bottom"
+                                   AllowsTransparency="True" Focusable="False" PopupAnimation="Fade">
+                                <Border Margin="0,4,0,8" MaxHeight="320"
+                                        MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}"
+                                        Background="#2B2B30" BorderBrush="#4A4A52" BorderThickness="1" CornerRadius="8">
+                                    <ScrollViewer Margin="2,4" SnapsToDevicePixels="True">
+                                        <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained"/>
+                                    </ScrollViewer>
+                                </Border>
+                            </Popup>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
     </Window.Resources>
 
@@ -110,20 +382,24 @@
             <StackPanel Margin="0,10">
                 <TextBlock Style="{StaticResource Hdr}" Text="ARAÇLAR" Margin="16,4,0,6"/>
                 <RadioButton x:Name="rbWand" Style="{StaticResource Tool}" Content="🪄  Sihirli Değnek" IsChecked="True" Checked="Tool_Checked" Tag="Sihirli Değnek: tıkladığın rengi (tolerans kadar benzerlerini) siler."/>
-                <RadioButton x:Name="rbEraser" Style="{StaticResource Tool}" Content="🧽  Silgi" Checked="Tool_Checked" Tag="Silgi: sürükleyerek sil.  Shift + tekerlek = boyut."/>
-                <RadioButton x:Name="rbBrush" Style="{StaticResource Tool}" Content="🖌  Fırça" Checked="Tool_Checked" Tag="Fırça: sürükleyerek boya.  Shift + tekerlek = boyut."/>
-                <RadioButton x:Name="rbClone" Style="{StaticResource Tool}" Content="🔖  Klon Pulu" Checked="Tool_Checked" Tag="Klon Pulu: Ctrl + tık (veya sağ tık) ile kaynağı seç, sonra başka yerde sürükleyerek boya."/>
+                <RadioButton x:Name="rbEraser" Style="{StaticResource Tool}" Content="🧽  Silgi" Checked="Tool_Checked" Tag="Silgi: sürükleyerek sil.  Fare tekerleği veya orta tuşla sürükle = boyut."/>
+                <RadioButton x:Name="rbBrush" Style="{StaticResource Tool}" Content="🖌  Fırça" Checked="Tool_Checked" Tag="Fırça: sürükleyerek boya.  Fare tekerleği veya orta tuşla sürükle = boyut."/>
+                <RadioButton x:Name="rbClone" Style="{StaticResource Tool}" Content="🔖  Klon Pulu" Checked="Tool_Checked" Tag="Klon Pulu: Ctrl + tık (veya sağ tık) ile kaynağı seç, sonra başka yerde sürükle.  Tekerlek = boyut."/>
                 <RadioButton x:Name="rbPicker" Style="{StaticResource Tool}" Content="💧  Damlalık" Checked="Tool_Checked" Tag="Damlalık: resimden renk al."/>
-                <RadioButton x:Name="rbText" Style="{StaticResource Tool}" Content="🔤  Yazı" Checked="Tool_Checked" Tag="Yazı: eklemek istediğin yere tıkla."/>
-                <RadioButton x:Name="rbStamp" Style="{StaticResource Tool}" Content="🖼  Fotoğraf Yerleştir" Checked="Tool_Checked" Tag="Fotoğraf: yerleştirmek istediğin yere tıkla (önce sağdan fotoğraf seç)."/>
+                <RadioButton x:Name="rbText" Style="{StaticResource Tool}" Content="🔤  Yazı" Checked="Tool_Checked" Tag="Yazı: boş yere tıkla = yeni yazı.  Sürükle = taşı • köşe = boyut • üstteki yuvarlak = döndür • çift tık = düzenle."/>
+                <RadioButton x:Name="rbStamp" Style="{StaticResource Tool}" Content="🖼  Fotoğraf Yerleştir" Checked="Tool_Checked" Tag="Fotoğraf: sürükle = taşı • köşe = boyut • üstteki yuvarlak = 360° döndür • tekerlek = boyut."/>
                 <RadioButton x:Name="rbCrop" Style="{StaticResource Tool}" Content="⬚  Kırpma Seçimi" Checked="Tool_Checked" Tag="Kırpma: alan çiz, sonra ✂ Kırp (veya Enter)."/>
+
+                <TextBlock Style="{StaticResource Hdr}" Text="KISAYOLLAR" Margin="16,22,0,4"/>
+                <TextBlock Margin="16,0,12,0" Foreground="#77777C" FontSize="11" LineHeight="17" TextWrapping="Wrap"
+                           Text="Tekerlek / orta tuş sürükle: fırça boyutu&#x0A;Ctrl + tekerlek: yakınlaştır&#x0A;Orta tuş (fırça dışı): kaydır&#x0A;Boşluk + sürükle: kaydır&#x0A;Del: nesneyi sil&#x0A;Enter: nesneleri uygula&#x0A;Ctrl + D: nesneyi çoğalt"/>
             </StackPanel>
         </Border>
 
         <!-- Sağ: özellikler -->
-        <Border DockPanel.Dock="Right" Width="260" Background="#252526">
+        <Border DockPanel.Dock="Right" Width="270" Background="#252526">
             <ScrollViewer VerticalScrollBarVisibility="Auto">
-                <StackPanel Margin="16,4,16,16">
+                <StackPanel Margin="16,4,12,16">
                     <TextBlock Style="{StaticResource Hdr}" Text="RENK"/>
                     <DockPanel>
                         <Border x:Name="colorPreview" DockPanel.Dock="Left" Width="30" Height="30" CornerRadius="6" BorderBrush="#666" BorderThickness="1" Margin="0,0,8,0" Background="#FF3B30"/>
@@ -136,13 +412,14 @@
                         <TextBlock DockPanel.Dock="Right" Foreground="#8E8E93" Text="{Binding Value, ElementName=slBrush, StringFormat={}{0:0} px}"/>
                         <TextBlock Text="Boyut"/>
                     </DockPanel>
-                    <Slider x:Name="slBrush" Minimum="2" Maximum="200" Value="30"/>
+                    <Slider x:Name="slBrush" Minimum="2" Maximum="300" Value="30"/>
+                    <TextBlock Foreground="#6E6E73" FontSize="11" Margin="0,2,0,0" Text="İpucu: fare tekerleği veya orta tuşla sürükleyerek de ayarla."/>
                     <DockPanel Margin="0,8,0,0">
                         <TextBlock DockPanel.Dock="Right" Foreground="#8E8E93" Text="{Binding Value, ElementName=slSoft, StringFormat={}{0:0}%}"/>
                         <TextBlock Text="Yumuşaklık"/>
                     </DockPanel>
                     <Slider x:Name="slSoft" Minimum="0" Maximum="100" Value="20"/>
-                    <CheckBox x:Name="cbAligned" Content="Hizalı klon" IsChecked="True" Foreground="#E6E6E6"/>
+                    <CheckBox x:Name="cbAligned" Content="Hizalı klon" IsChecked="True"/>
 
                     <TextBlock Style="{StaticResource Hdr}" Text="SİHİRLİ DEĞNEK"/>
                     <DockPanel>
@@ -150,15 +427,26 @@
                         <TextBlock Text="Tolerans"/>
                     </DockPanel>
                     <Slider x:Name="slTol" Minimum="0" Maximum="150" Value="30"/>
-                    <CheckBox x:Name="cbContig" Content="Sadece bitişik alan" IsChecked="True" Foreground="#E6E6E6"/>
+                    <CheckBox x:Name="cbContig" Content="Sadece bitişik alan" IsChecked="True"/>
 
                     <TextBlock Style="{StaticResource Hdr}" Text="YAZI"/>
-                    <DockPanel>
+                    <TextBlock Text="Yazı tipi" Margin="0,0,0,4"/>
+                    <ComboBox x:Name="cbFont" Style="{StaticResource DarkCombo}" SelectionChanged="Font_SelChanged">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding}" FontFamily="{Binding}" FontSize="15"/>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <DockPanel Margin="0,10,0,0">
                         <TextBlock DockPanel.Dock="Right" Foreground="#8E8E93" Text="{Binding Value, ElementName=slFont, StringFormat={}{0:0} px}"/>
                         <TextBlock Text="Boyut"/>
                     </DockPanel>
-                    <Slider x:Name="slFont" Minimum="8" Maximum="300" Value="48"/>
-                    <CheckBox x:Name="cbBold" Content="Kalın" Foreground="#E6E6E6"/>
+                    <Slider x:Name="slFont" Minimum="8" Maximum="400" Value="48" ValueChanged="Font_Changed"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                        <ToggleButton x:Name="tgBold" Style="{StaticResource Chip}" Content="B" FontWeight="Bold" ToolTip="Kalın" Click="TextStyle_Click"/>
+                        <ToggleButton x:Name="tgItalic" Style="{StaticResource Chip}" Content="I" FontStyle="Italic" ToolTip="İtalik" Click="TextStyle_Click"/>
+                    </StackPanel>
 
                     <TextBlock Style="{StaticResource Hdr}" Text="FOTOĞRAF EKLE"/>
                     <Button Content="➕ Fotoğraf Seç…" Click="AddPhoto_Click" Margin="0,2,0,6"/>
@@ -166,14 +454,29 @@
                         <TextBlock DockPanel.Dock="Right" Foreground="#8E8E93" Text="{Binding Value, ElementName=slStamp, StringFormat={}{0:0}%}"/>
                         <TextBlock Text="Ölçek"/>
                     </DockPanel>
-                    <Slider x:Name="slStamp" Minimum="5" Maximum="300" Value="100"/>
+                    <Slider x:Name="slStamp" Minimum="1" Maximum="400" Value="100" ValueChanged="Stamp_Changed"/>
+
+                    <TextBlock Style="{StaticResource Hdr}" Text="SEÇİLİ NESNE"/>
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Right" Foreground="#8E8E93" Text="{Binding Value, ElementName=slAngle, StringFormat={}{0:0}°}"/>
+                        <TextBlock Text="Döndür (0–360°)"/>
+                    </DockPanel>
+                    <Slider x:Name="slAngle" Minimum="0" Maximum="360" Value="0" ValueChanged="Angle_Changed"/>
+                    <Button Style="{StaticResource Accent}" Content="✔ Nesneleri Uygula (Enter)" Click="ApplyFloats_Click" Margin="0,10,0,0"/>
+                    <UniformGrid Columns="2">
+                        <Button Content="⎘ Çoğalt" Click="Duplicate_Click"/>
+                        <Button Content="🗑 Sil" Click="DeleteSel_Click"/>
+                    </UniformGrid>
+                    <TextBlock Foreground="#6E6E73" FontSize="11" TextWrapping="Wrap" Margin="0,6,0,0"
+                               Text="Sürükle: taşı • Köşe: boyutlandır • Üstteki yuvarlak: 360° döndür (Shift = 15° adım) • Ok tuşları: ince ayar"/>
                 </StackPanel>
             </ScrollViewer>
         </Border>
 
         <!-- Orta: tuval -->
         <ScrollViewer x:Name="scroller" Background="#171717" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
-                      PreviewMouseWheel="Scroller_Wheel">
+                      PreviewMouseWheel="Scroller_Wheel"
+                      PreviewMouseDown="Scroller_Down" PreviewMouseMove="Scroller_Move" PreviewMouseUp="Scroller_Up">
             <Grid x:Name="host" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="30">
                 <Grid.LayoutTransform>
                     <ScaleTransform x:Name="zoom" ScaleX="1" ScaleY="1"/>
@@ -204,12 +507,21 @@
                         <Image x:Name="img" Stretch="None" Cursor="Cross"
                                MouseLeftButtonDown="Img_Down" MouseRightButtonDown="Img_RDown"
                                MouseMove="Img_Move" MouseLeftButtonUp="Img_Up" MouseLeave="Img_Leave"/>
+
+                        <!-- Sürüklenebilir yazı / fotoğraf nesneleri (resmin dışına taşan kısım kırpılır) -->
+                        <Canvas x:Name="floatLayer" ClipToBounds="True" IsHitTestVisible="False"
+                                PreviewMouseLeftButtonDown="Float_Down" MouseMove="Float_Move" MouseLeftButtonUp="Float_Up"/>
+
                         <Canvas IsHitTestVisible="False">
                             <Rectangle x:Name="selRect" Visibility="Collapsed" Stroke="Black" StrokeDashArray="4 3" StrokeThickness="1.5" Fill="#4400AAFF"/>
                             <Ellipse x:Name="ringA" Visibility="Collapsed" Stroke="Black" StrokeThickness="2.5"/>
                             <Ellipse x:Name="ringB" Visibility="Collapsed" Stroke="White" StrokeThickness="1"/>
                             <Ellipse x:Name="srcRing" Visibility="Collapsed" Stroke="#00FF66" StrokeThickness="2" StrokeDashArray="3 2"/>
                         </Canvas>
+
+                        <!-- Seçim çerçevesi + tutamaçlar (kırpılmaz) -->
+                        <Canvas x:Name="gizmoLayer" IsHitTestVisible="False"
+                                PreviewMouseLeftButtonDown="Float_Down" MouseMove="Float_Move" MouseLeftButtonUp="Float_Up"/>
                     </Grid>
                 </Border>
             </Grid>
