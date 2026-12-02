@@ -352,10 +352,11 @@
                 </StackPanel>
                 <StackPanel Orientation="Horizontal">
                     <Button Style="{StaticResource Accent}" Content="📂 Aç" Click="Open_Click"/>
-                    <Button Style="{StaticResource Accent}" Content="💾 PNG Kaydet" Click="Save_Click"/>
+                    <Button Style="{StaticResource Accent}" Content="💾 Farklı Kaydet" Click="Save_Click"/>
                     <Border Width="1" Background="#444" Margin="8,4"/>
-                    <Button Content="↩ Geri" Click="Undo_Click" ToolTip="Ctrl+Z"/>
-                    <Button Content="↪ İleri" Click="Redo_Click" ToolTip="Ctrl+Y"/>
+                    <Button x:Name="btnUndo" Content="↩ Geri" Click="Undo_Click" ToolTip="Ctrl+Z" IsEnabled="False"/>
+                    <Button x:Name="btnRedo" Content="↪ İleri" Click="Redo_Click" ToolTip="Ctrl+Y" IsEnabled="False"/>
+                    <Button x:Name="btnResetAll" Content="⟲ Tümünü Geri Al" Click="ResetAll_Click" ToolTip="Tüm işlemleri geri alır" IsEnabled="False"/>
                     <Border Width="1" Background="#444" Margin="8,4"/>
                     <Button Content="✂ Kırp" Click="Crop_Click" ToolTip="Önce Kırpma Seçimi aracıyla alan çiz (Enter)"/>
                     <Button Content="⇋ Yatay" Click="FlipH_Click"/>
@@ -381,7 +382,8 @@
         <Border DockPanel.Dock="Left" Width="190" Background="#252526">
             <StackPanel Margin="0,10">
                 <TextBlock Style="{StaticResource Hdr}" Text="ARAÇLAR" Margin="16,4,0,6"/>
-                <RadioButton x:Name="rbWand" Style="{StaticResource Tool}" Content="🪄  Sihirli Değnek" IsChecked="True" Checked="Tool_Checked" Tag="Sihirli Değnek: tıkladığın rengi (tolerans kadar benzerlerini) siler."/>
+                <RadioButton x:Name="rbSelect" Style="{StaticResource Tool}" Content="↖  Seç" IsChecked="True" Checked="Tool_Checked" Tag="Seç: fotoğrafı veya yazıyı seç, sürükleyerek taşı. Üstteki ⟳ ile döndür, sağ alt köşeden boyutlandır."/>
+                <RadioButton x:Name="rbWand" Style="{StaticResource Tool}" Content="🪄  Sihirli Değnek" Checked="Tool_Checked" Tag="Sihirli Değnek: tıkladığın rengi (tolerans kadar benzerlerini) siler."/>
                 <RadioButton x:Name="rbEraser" Style="{StaticResource Tool}" Content="🧽  Silgi" Checked="Tool_Checked" Tag="Silgi: sürükleyerek sil.  Fare tekerleği veya orta tuşla sürükle = boyut."/>
                 <RadioButton x:Name="rbBrush" Style="{StaticResource Tool}" Content="🖌  Fırça" Checked="Tool_Checked" Tag="Fırça: sürükleyerek boya.  Fare tekerleği veya orta tuşla sürükle = boyut."/>
                 <RadioButton x:Name="rbClone" Style="{StaticResource Tool}" Content="🔖  Klon Pulu" Checked="Tool_Checked" Tag="Klon Pulu: Ctrl + tık (veya sağ tık) ile kaynağı seç, sonra başka yerde sürükle.  Tekerlek = boyut."/>
@@ -450,6 +452,14 @@
 
                     <TextBlock Style="{StaticResource Hdr}" Text="FOTOĞRAF EKLE"/>
                     <Button Content="➕ Fotoğraf Seç…" Click="AddPhoto_Click" Margin="0,2,0,6"/>
+                    <TextBlock Text="Şeffaf alan görünümü" Margin="0,4,0,3"/>
+                    <ComboBox x:Name="canvasBgMode" Style="{StaticResource DarkCombo}" SelectedIndex="0"
+                              SelectionChanged="CanvasBg_Changed" Margin="0,0,0,8">
+                        <ComboBoxItem Content="Kareli"/>
+                        <ComboBoxItem Content="Koyu"/>
+                        <ComboBoxItem Content="Siyah"/>
+                        <ComboBoxItem Content="Gizle"/>
+                    </ComboBox>
                     <DockPanel>
                         <TextBlock DockPanel.Dock="Right" Foreground="#8E8E93" Text="{Binding Value, ElementName=slStamp, StringFormat={}{0:0}%}"/>
                         <TextBlock Text="Ölçek"/>
@@ -474,14 +484,14 @@
         </Border>
 
         <!-- Orta: tuval -->
-        <ScrollViewer x:Name="scroller" Background="#171717" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
+        <ScrollViewer x:Name="scroller" Background="#171717" CanContentScroll="False" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
                       PreviewMouseWheel="Scroller_Wheel"
                       PreviewMouseDown="Scroller_Down" PreviewMouseMove="Scroller_Move" PreviewMouseUp="Scroller_Up">
             <Grid x:Name="host" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="30">
                 <Grid.LayoutTransform>
                     <ScaleTransform x:Name="zoom" ScaleX="1" ScaleY="1"/>
                 </Grid.LayoutTransform>
-                <Border>
+                <Border x:Name="canvasSurface">
                     <Border.Background>
                         <DrawingBrush TileMode="Tile" Viewport="0,0,16,16" ViewportUnits="Absolute">
                             <DrawingBrush.Drawing>
@@ -504,12 +514,12 @@
                         </DrawingBrush>
                     </Border.Background>
                     <Grid>
-                        <Image x:Name="img" Stretch="None" Cursor="Cross"
+                        <Image x:Name="img" Stretch="None" Cursor="Arrow"
                                MouseLeftButtonDown="Img_Down" MouseRightButtonDown="Img_RDown"
                                MouseMove="Img_Move" MouseLeftButtonUp="Img_Up" MouseLeave="Img_Leave"/>
 
                         <!-- Sürüklenebilir yazı / fotoğraf nesneleri (resmin dışına taşan kısım kırpılır) -->
-                        <Canvas x:Name="floatLayer" ClipToBounds="True" IsHitTestVisible="False"
+                        <Canvas x:Name="floatLayer" ClipToBounds="True" IsHitTestVisible="True"
                                 PreviewMouseLeftButtonDown="Float_Down" MouseMove="Float_Move" MouseLeftButtonUp="Float_Up"/>
 
                         <Canvas IsHitTestVisible="False">
@@ -520,7 +530,7 @@
                         </Canvas>
 
                         <!-- Seçim çerçevesi + tutamaçlar (kırpılmaz) -->
-                        <Canvas x:Name="gizmoLayer" IsHitTestVisible="False"
+                        <Canvas x:Name="gizmoLayer" IsHitTestVisible="True"
                                 PreviewMouseLeftButtonDown="Float_Down" MouseMove="Float_Move" MouseLeftButtonUp="Float_Up"/>
                     </Grid>
                 </Border>
