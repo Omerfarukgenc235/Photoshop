@@ -3,10 +3,65 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Mini Fotoğraf Editörü" Width="1400" Height="860" MinWidth="1000" MinHeight="600"
         Background="#1E1E1E" Foreground="#E6E6E6" FontFamily="Segoe UI" FontSize="13"
+        AllowDrop="True" DragOver="Window_DragOver" Drop="Window_Drop"
         PreviewKeyDown="Window_KeyDown" Loaded="Window_Loaded">
     <Window.Resources>
         <!-- ScrollViewer köşesindeki açık gri kareyi koyu yap -->
         <SolidColorBrush x:Key="{x:Static SystemColors.ControlBrushKey}" Color="#171717"/>
+
+        <!-- ================= SVG tarzı ikonlar (24x24, çizgi ikonlar) ================= -->
+        <Geometry x:Key="IcSelect">M3,3 L10.07,19.97 L12.58,12.58 L19.97,10.07 Z M13.5,13.5 L19,19</Geometry>
+        <Geometry x:Key="IcWand">M15,4 V2 M15,16 V14 M8,9 H10 M20,9 H22 M17.8,11.8 L19,13 M17.8,6.2 L19,5 M12.2,6.2 L11,5 M3,21 L13,11</Geometry>
+        <Geometry x:Key="IcEraser">M16,3 L21,8 L9,20 L4,15 Z M10,9 L15,14 M12,20 H21</Geometry>
+        <Geometry x:Key="IcBrush">M17,3 A2.83,2.83 0 1 1 21,7 L7.5,20.5 L2,22 L3.5,16.5 Z</Geometry>
+        <Geometry x:Key="IcEffect">M12,2.69 L17.66,8.35 A8,8 0 1 1 6.34,8.35 Z</Geometry>
+        <Geometry x:Key="IcClone">M9,10 A3,3 0 1 1 15,10 L14,14 H17 A2,2 0 0 1 19,16 V17 H5 V16 A2,2 0 0 1 7,14 H10 Z M5,21 H19</Geometry>
+        <Geometry x:Key="IcPicker">M2,22 L6,21 L16,11 L13,8 L3,18 Z M14,6 L18,10 M15,7 L18.5,3.5 A2.1,2.1 0 0 1 21.5,6.5 L18,10</Geometry>
+        <Geometry x:Key="IcText">M4,7 V4 H20 V7 M9,20 H15 M12,4 V20</Geometry>
+        <Geometry x:Key="IcShape">M3,3 H13 V13 H3 Z M15,11 A6,6 0 1 0 15,23 A6,6 0 1 0 15,11</Geometry>
+        <Geometry x:Key="IcImage">M5,3 H19 A2,2 0 0 1 21,5 V19 A2,2 0 0 1 19,21 H5 A2,2 0 0 1 3,19 V5 A2,2 0 0 1 5,3 Z M7,8.5 A1.5,1.5 0 1 0 10,8.5 A1.5,1.5 0 1 0 7,8.5 M21,15 L16,10 L5,21</Geometry>
+        <Geometry x:Key="IcCropSel">M3,7 V5 A2,2 0 0 1 5,3 H7 M11,3 H13 M17,3 H19 A2,2 0 0 1 21,5 V7 M21,11 V13 M21,17 V19 A2,2 0 0 1 19,21 H17 M13,21 H11 M7,21 H5 A2,2 0 0 1 3,19 V17 M3,13 V11</Geometry>
+        <Geometry x:Key="IcOpen">M3,7 A2,2 0 0 1 5,5 H9 L11,7 H19 A2,2 0 0 1 21,9 V17 A2,2 0 0 1 19,19 H5 A2,2 0 0 1 3,17 Z</Geometry>
+        <Geometry x:Key="IcSave">M12,3 V15 M7,10 L12,15 L17,10 M4,17 V19 A2,2 0 0 0 6,21 H18 A2,2 0 0 0 20,19 V17</Geometry>
+        <Geometry x:Key="IcUndo">M9,14 L4,9 L9,4 M4,9 H15 A5,5 0 0 1 15,19 H11</Geometry>
+        <Geometry x:Key="IcRedo">M15,14 L20,9 L15,4 M20,9 H9 A5,5 0 0 0 9,19 H13</Geometry>
+        <Geometry x:Key="IcResetAll">M19,20 L9,12 L19,4 Z M5,19 V5</Geometry>
+        <Geometry x:Key="IcCrop">M6,2 V16 A2,2 0 0 0 8,18 H22 M2,6 H16 A2,2 0 0 1 18,8 V22</Geometry>
+        <Geometry x:Key="IcFlipH">M8,3 H5 A2,2 0 0 0 3,5 V19 A2,2 0 0 0 5,21 H8 M16,3 H19 A2,2 0 0 1 21,5 V19 A2,2 0 0 1 19,21 H16 M12,20 V22 M12,14 V16 M12,8 V10 M12,2 V4</Geometry>
+        <Geometry x:Key="IcFlipV">M3,8 V5 A2,2 0 0 1 5,3 H19 A2,2 0 0 1 21,5 V8 M3,16 V19 A2,2 0 0 0 5,21 H19 A2,2 0 0 0 21,19 V16 M4,12 H2 M10,12 H8 M16,12 H14 M22,12 H20</Geometry>
+        <Geometry x:Key="IcRotL">M3,12 A9,9 0 1 0 12,3 A9.75,9.75 0 0 0 5.26,5.74 L3,8 M3,3 V8 H8</Geometry>
+        <Geometry x:Key="IcRotR">M21,12 A9,9 0 1 1 12,3 C14.52,3 16.93,4 18.74,5.74 L21,8 M21,3 V8 H16</Geometry>
+        <Geometry x:Key="IcResize">M15,3 H21 V9 M9,21 H3 V15 M21,3 L14,10 M3,21 L10,14</Geometry>
+        <Geometry x:Key="IcAuto">M12,3 L13.9,8.1 L19,10 L13.9,11.9 L12,17 L10.1,11.9 L5,10 L10.1,8.1 Z M19,15 L19.7,16.8 L21.5,17.5 L19.7,18.2 L19,20 L18.3,18.2 L16.5,17.5 L18.3,16.8 Z</Geometry>
+        <Geometry x:Key="IcCheck">M20,6 L9,17 L4,12</Geometry>
+        <Geometry x:Key="IcDup">M9,11 A2,2 0 0 1 11,9 H20 A2,2 0 0 1 22,11 V20 A2,2 0 0 1 20,22 H11 A2,2 0 0 1 9,20 Z M5,15 H4 A2,2 0 0 1 2,13 V4 A2,2 0 0 1 4,2 H13 A2,2 0 0 1 15,4 V5</Geometry>
+        <Geometry x:Key="IcTrash">M3,6 H21 M19,6 V20 A2,2 0 0 1 17,22 H7 A2,2 0 0 1 5,20 V6 M8,6 V4 A2,2 0 0 1 10,2 H14 A2,2 0 0 1 16,4 V6 M10,11 V17 M14,11 V17</Geometry>
+        <Geometry x:Key="IcPlus">M12,5 V19 M5,12 H19</Geometry>
+        <Geometry x:Key="IcFront">M5,4 H19 M12,20 V8 M6,14 L12,8 L18,14</Geometry>
+        <Geometry x:Key="IcBack">M5,20 H19 M12,4 V16 M6,10 L12,16 L18,10</Geometry>
+        <Geometry x:Key="IcForward">M12,19 V5 M5,12 L12,5 L19,12</Geometry>
+        <Geometry x:Key="IcBackward">M12,5 V19 M5,12 L12,19 L19,12</Geometry>
+        <Geometry x:Key="IcEdit">M12,20 H21 M16.5,3.5 A2.1,2.1 0 0 1 20.5,7.5 L7,21 L3,22 L4,18 Z</Geometry>
+        <Geometry x:Key="IcNew">M14,2 H6 A2,2 0 0 0 4,4 V20 A2,2 0 0 0 6,22 H18 A2,2 0 0 0 20,20 V8 Z M14,2 V8 H20 M12,12 V18 M9,15 H15</Geometry>
+        <Geometry x:Key="IcFilm">M4,4 H20 V20 H4 Z M8,4 V20 M16,4 V20 M4,8 H8 M4,12 H8 M4,16 H8 M16,8 H20 M16,12 H20 M16,16 H20</Geometry>
+
+        <!-- İkon stili -->
+        <Style x:Key="Ico" TargetType="Path">
+            <Setter Property="Width" Value="24"/>
+            <Setter Property="Height" Value="24"/>
+            <Setter Property="Stretch" Value="None"/>
+            <Setter Property="StrokeThickness" Value="2"/>
+            <Setter Property="StrokeLineJoin" Value="Round"/>
+            <Setter Property="StrokeStartLineCap" Value="Round"/>
+            <Setter Property="StrokeEndLineCap" Value="Round"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="LayoutTransform">
+                <Setter.Value>
+                    <ScaleTransform ScaleX="0.78" ScaleY="0.78"/>
+                </Setter.Value>
+            </Setter>
+            <Setter Property="Stroke" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ContentControl}}"/>
+        </Style>
 
         <!-- ================= Butonlar ================= -->
         <Style TargetType="Button">
@@ -28,6 +83,9 @@
                             <Trigger Property="IsPressed" Value="True">
                                 <Setter TargetName="bd" Property="Background" Value="#0A84FF"/>
                             </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="bd" Property="Opacity" Value="0.38"/>
+                            </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
@@ -36,14 +94,18 @@
         <Style x:Key="Accent" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
             <Setter Property="Background" Value="#0A84FF"/>
         </Style>
+        <Style x:Key="SmallBtn" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Padding" Value="8,6"/>
+            <Setter Property="FontSize" Value="12"/>
+        </Style>
         <Style x:Key="Tool" TargetType="RadioButton">
             <Setter Property="Foreground" Value="#D0D0D0"/>
-            <Setter Property="Margin" Value="8,2"/>
+            <Setter Property="Margin" Value="8,1"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="RadioButton">
-                        <Border x:Name="bd" CornerRadius="8" Padding="12,8" Background="Transparent">
+                        <Border x:Name="bd" CornerRadius="8" Padding="12,7" Background="Transparent">
                             <ContentPresenter/>
                         </Border>
                         <ControlTemplate.Triggers>
@@ -59,25 +121,15 @@
                 </Setter.Value>
             </Setter>
         </Style>
-        <Style x:Key="Hdr" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="#8E8E93"/>
-            <Setter Property="FontSize" Value="11"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Margin" Value="0,16,0,4"/>
-        </Style>
-
-        <!-- B / I gibi aç-kapa düğmeleri -->
-        <Style x:Key="Chip" TargetType="ToggleButton">
-            <Setter Property="Foreground" Value="White"/>
-            <Setter Property="Width" Value="38"/>
-            <Setter Property="Height" Value="30"/>
-            <Setter Property="Margin" Value="0,0,6,0"/>
-            <Setter Property="FontSize" Value="14"/>
+        <Style x:Key="ShapeChip" TargetType="RadioButton">
+            <Setter Property="Width" Value="36"/>
+            <Setter Property="Height" Value="34"/>
+            <Setter Property="Margin" Value="3"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Template">
                 <Setter.Value>
-                    <ControlTemplate TargetType="ToggleButton">
-                        <Border x:Name="bd" CornerRadius="6" Background="#3A3A40">
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="bd" CornerRadius="7" Background="#3A3A40">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
@@ -91,6 +143,12 @@
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
+        </Style>
+        <Style x:Key="Hdr" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#8E8E93"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Margin" Value="0,16,0,4"/>
         </Style>
 
         <!-- ================= CheckBox ================= -->
@@ -125,7 +183,7 @@
             </Setter>
         </Style>
 
-        <!-- ================= Slider (ince çizgi + yuvarlak tutamaç) ================= -->
+        <!-- ================= Slider ================= -->
         <Style x:Key="SlThumb" TargetType="Thumb">
             <Setter Property="Focusable" Value="False"/>
             <Setter Property="Template">
@@ -195,7 +253,7 @@
             </Setter>
         </Style>
 
-        <!-- ================= ScrollBar (ince, yuvarlak, koyu) ================= -->
+        <!-- ================= ScrollBar ================= -->
         <Style x:Key="SbThumb" TargetType="Thumb">
             <Setter Property="Template">
                 <Setter.Value>
@@ -264,7 +322,7 @@
             </Style.Triggers>
         </Style>
 
-        <!-- ================= ComboBox (yazı tipi seçici) ================= -->
+        <!-- ================= ComboBox ================= -->
         <Style x:Key="ComboToggle" TargetType="ToggleButton">
             <Setter Property="Focusable" Value="False"/>
             <Setter Property="Template">
@@ -345,28 +403,85 @@
         <!-- Üst çubuk -->
         <Border DockPanel.Dock="Top" Background="#252526" Padding="8,5">
             <DockPanel>
-                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
                     <TextBlock x:Name="zoomText" VerticalAlignment="Center" Margin="0,0,8,0" Foreground="#8E8E93" Text="100%"/>
                     <Button Content="Sığdır" Click="Fit_Click"/>
                     <Button Content="100%" Click="Zoom100_Click"/>
                 </StackPanel>
-                <StackPanel Orientation="Horizontal">
-                    <Button Style="{StaticResource Accent}" Content="📂 Aç" Click="Open_Click"/>
-                    <Button Style="{StaticResource Accent}" Content="💾 Farklı Kaydet" Click="Save_Click"/>
-                    <Border Width="1" Background="#444" Margin="8,4"/>
-                    <Button x:Name="btnUndo" Content="↩ Geri" Click="Undo_Click" ToolTip="Ctrl+Z" IsEnabled="False"/>
-                    <Button x:Name="btnRedo" Content="↪ İleri" Click="Redo_Click" ToolTip="Ctrl+Y" IsEnabled="False"/>
-                    <Button x:Name="btnResetAll" Content="⟲ Tümünü Geri Al" Click="ResetAll_Click" ToolTip="Tüm işlemleri geri alır" IsEnabled="False"/>
-                    <Border Width="1" Background="#444" Margin="8,4"/>
-                    <Button Content="✂ Kırp" Click="Crop_Click" ToolTip="Önce Kırpma Seçimi aracıyla alan çiz (Enter)"/>
-                    <Button Content="⇋ Yatay" Click="FlipH_Click"/>
-                    <Button Content="⇅ Dikey" Click="FlipV_Click"/>
-                    <Button Content="⟲ 90°" Click="RotL_Click"/>
-                    <Button Content="⟳ 90°" Click="RotR_Click"/>
-                    <Button Content="📐 Boyutlandır" Click="Resize_Click"/>
-                    <Border Width="1" Background="#444" Margin="8,4"/>
-                    <Button Content="✨ Oto Arka Plan" Click="Auto_Click" ToolTip="Sol üst köşedeki rengi siler"/>
-                </StackPanel>
+                <WrapPanel Orientation="Horizontal">
+                    <Button Click="New_Click" ToolTip="Yeni boş görsel oluştur (Ctrl+N)">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Style="{StaticResource Ico}" Data="{StaticResource IcNew}"/>
+                            <TextBlock Text="Yeni" Margin="7,0,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource Accent}" Click="Open_Click" ToolTip="Resim aç (Ctrl+O) — ya da resmi pencereye sürükleyip bırak">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Style="{StaticResource Ico}" Data="{StaticResource IcOpen}"/>
+                            <TextBlock Text="Aç" Margin="7,0,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource Accent}" Click="Save_Click" ToolTip="Farklı kaydet (Ctrl+S)">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Style="{StaticResource Ico}" Data="{StaticResource IcSave}"/>
+                            <TextBlock Text="Kaydet" Margin="7,0,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Click="AddPhoto_Click" ToolTip="Ana görselin üstüne yeni fotoğraf ekle (ya da dosyayı pencereye bırak)">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Style="{StaticResource Ico}" Data="{StaticResource IcImage}"/>
+                            <TextBlock Text="Fotoğraf Ekle" Margin="7,0,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                    <Border Width="1" Height="26" Background="#444" Margin="8,4"/>
+                    <Button x:Name="btnUndo" Click="Undo_Click" ToolTip="Geri al (Ctrl+Z)" IsEnabled="False">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Style="{StaticResource Ico}" Data="{StaticResource IcUndo}"/>
+                            <TextBlock Text="Geri" Margin="7,0,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="btnRedo" Click="Redo_Click" ToolTip="İleri al (Ctrl+Y)" IsEnabled="False">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Style="{StaticResource Ico}" Data="{StaticResource IcRedo}"/>
+                            <TextBlock Text="İleri" Margin="7,0,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="btnResetAll" Click="ResetAll_Click" ToolTip="Tümünü geri al" IsEnabled="False">
+                        <Path Style="{StaticResource Ico}" Data="{StaticResource IcResetAll}"/>
+                    </Button>
+                    <Border Width="1" Height="26" Background="#444" Margin="8,4"/>
+                    <Button Click="FlipH_Click" ToolTip="Yatay çevir">
+                        <Path Style="{StaticResource Ico}" Data="{StaticResource IcFlipH}"/>
+                    </Button>
+                    <Button Click="FlipV_Click" ToolTip="Dikey çevir">
+                        <Path Style="{StaticResource Ico}" Data="{StaticResource IcFlipV}"/>
+                    </Button>
+                    <Button Click="RotL_Click" ToolTip="90° sola döndür">
+                        <Path Style="{StaticResource Ico}" Data="{StaticResource IcRotL}"/>
+                    </Button>
+                    <Button Click="RotR_Click" ToolTip="90° sağa döndür">
+                        <Path Style="{StaticResource Ico}" Data="{StaticResource IcRotR}"/>
+                    </Button>
+                    <Button Click="Resize_Click" ToolTip="Yeniden boyutlandır">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Style="{StaticResource Ico}" Data="{StaticResource IcResize}"/>
+                            <TextBlock Text="Boyutlandır" Margin="7,0,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                    <Border Width="1" Height="26" Background="#444" Margin="8,4"/>
+                    <Button Click="Auto_Click" ToolTip="Sol üst köşedeki rengi siler">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Style="{StaticResource Ico}" Data="{StaticResource IcAuto}"/>
+                            <TextBlock Text="Oto Arka Plan" Margin="7,0,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Click="FilmEffect_Click" ToolTip="Film efekti: hazır renk filtreleri (önizlemeli)">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Style="{StaticResource Ico}" Data="{StaticResource IcFilm}"/>
+                            <TextBlock Text="Film Efekti" Margin="7,0,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                </WrapPanel>
             </DockPanel>
         </Border>
 
@@ -374,111 +489,304 @@
         <Border DockPanel.Dock="Bottom" Background="#252526" Padding="12,6">
             <DockPanel>
                 <TextBlock x:Name="info" DockPanel.Dock="Right" Foreground="#8E8E93"/>
-                <TextBlock x:Name="status" Foreground="#B0B0B5" Text="Bir resim aç."/>
+                <TextBlock x:Name="status" Foreground="#B0B0B5" Text="Bir resim aç, yeni görsel oluştur ya da pencereye sürükleyip bırak."/>
             </DockPanel>
         </Border>
 
         <!-- Sol: araçlar -->
-        <Border DockPanel.Dock="Left" Width="190" Background="#252526">
-            <StackPanel Margin="0,10">
-                <TextBlock Style="{StaticResource Hdr}" Text="ARAÇLAR" Margin="16,4,0,6"/>
-                <RadioButton x:Name="rbSelect" Style="{StaticResource Tool}" Content="↖  Seç" IsChecked="True" Checked="Tool_Checked" Tag="Seç: fotoğrafı veya yazıyı seç, sürükleyerek taşı. Üstteki ⟳ ile döndür, sağ alt köşeden boyutlandır."/>
-                <RadioButton x:Name="rbWand" Style="{StaticResource Tool}" Content="🪄  Sihirli Değnek" Checked="Tool_Checked" Tag="Sihirli Değnek: tıkladığın rengi (tolerans kadar benzerlerini) siler."/>
-                <RadioButton x:Name="rbEraser" Style="{StaticResource Tool}" Content="🧽  Silgi" Checked="Tool_Checked" Tag="Silgi: sürükleyerek sil.  Fare tekerleği veya orta tuşla sürükle = boyut."/>
-                <RadioButton x:Name="rbBrush" Style="{StaticResource Tool}" Content="🖌  Fırça" Checked="Tool_Checked" Tag="Fırça: sürükleyerek boya.  Fare tekerleği veya orta tuşla sürükle = boyut."/>
-                <RadioButton x:Name="rbClone" Style="{StaticResource Tool}" Content="🔖  Klon Pulu" Checked="Tool_Checked" Tag="Klon Pulu: Ctrl + tık (veya sağ tık) ile kaynağı seç, sonra başka yerde sürükle.  Tekerlek = boyut."/>
-                <RadioButton x:Name="rbPicker" Style="{StaticResource Tool}" Content="💧  Damlalık" Checked="Tool_Checked" Tag="Damlalık: resimden renk al."/>
-                <RadioButton x:Name="rbText" Style="{StaticResource Tool}" Content="🔤  Yazı" Checked="Tool_Checked" Tag="Yazı: boş yere tıkla = yeni yazı.  Sürükle = taşı • köşe = boyut • üstteki yuvarlak = döndür • çift tık = düzenle."/>
-                <RadioButton x:Name="rbStamp" Style="{StaticResource Tool}" Content="🖼  Fotoğraf Yerleştir" Checked="Tool_Checked" Tag="Fotoğraf: sürükle = taşı • köşe = boyut • üstteki yuvarlak = 360° döndür • tekerlek = boyut."/>
-                <RadioButton x:Name="rbCrop" Style="{StaticResource Tool}" Content="⬚  Kırpma Seçimi" Checked="Tool_Checked" Tag="Kırpma: alan çiz, sonra ✂ Kırp (veya Enter)."/>
+        <Border DockPanel.Dock="Left" Width="200" Background="#252526">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel Margin="0,10">
+                    <TextBlock Style="{StaticResource Hdr}" Text="ARAÇLAR" Margin="16,4,0,6"/>
+                    <RadioButton x:Name="rbSelect" Style="{StaticResource Tool}" IsChecked="True" Checked="Tool_Checked" Tag="Seç: yazı / fotoğraf / şekli seç, sürükleyerek taşı. Üstteki ⟳ ile döndür, köşelerden boyutlandır.">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Style="{StaticResource Ico}" Data="{StaticResource IcSelect}"/>
+                            <TextBlock Text="Seç" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton x:Name="rbWand" Style="{StaticResource Tool}" Checked="Tool_Checked" Tag="Sihirli Değnek: tıkladığın rengi (tolerans kadar benzerlerini) siler.">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Style="{StaticResource Ico}" Data="{StaticResource IcWand}"/>
+                            <TextBlock Text="Sihirli Değnek" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton x:Name="rbEraser" Style="{StaticResource Tool}" Checked="Tool_Checked" Tag="Silgi: sürükleyerek sil. Shift+tık = son noktadan düz çizgiyle sil. Tekerlek / orta tuşla sürükle = boyut.">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Style="{StaticResource Ico}" Data="{StaticResource IcEraser}"/>
+                            <TextBlock Text="Silgi" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton x:Name="rbBrush" Style="{StaticResource Tool}" Checked="Tool_Checked" Tag="Fırça: sürükleyerek boya. Shift+tık = düz çizgi. Tekerlek / orta tuşla sürükle = boyut.">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Style="{StaticResource Ico}" Data="{StaticResource IcBrush}"/>
+                            <TextBlock Text="Fırça" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton x:Name="rbEffect" Style="{StaticResource Tool}" Checked="Tool_Checked" Tag="Efekt Fırçası: efekti seç, resmin üzerinde boyayarak uygula. Tekerlek / orta tuş = boyut.">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Style="{StaticResource Ico}" Data="{StaticResource IcEffect}"/>
+                            <TextBlock Text="Efekt Fırçası" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton x:Name="rbClone" Style="{StaticResource Tool}" Checked="Tool_Checked" Tag="Klon Pulu: ilk tık kaynağı seçer (Ctrl+tık = yeni kaynak, sağ tık = temizle), sonra başka yerde sürükle. Tekerlek / orta tuş = boyut.">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Style="{StaticResource Ico}" Data="{StaticResource IcClone}"/>
+                            <TextBlock Text="Klon Pulu" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton x:Name="rbPicker" Style="{StaticResource Tool}" Checked="Tool_Checked" Tag="Damlalık: resimden renk al.">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Style="{StaticResource Ico}" Data="{StaticResource IcPicker}"/>
+                            <TextBlock Text="Damlalık" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton x:Name="rbText" Style="{StaticResource Tool}" Checked="Tool_Checked" Tag="Yazı: tuvale tıkla = yeni yazı. Yazı tipi, boyut ve renk açılan editörde ayarlanır. Sonra Seç aracıyla: sürükle = taşı • köşe = boyut • çift tık = düzenle.">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Style="{StaticResource Ico}" Data="{StaticResource IcText}"/>
+                            <TextBlock Text="Yazı" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton x:Name="rbShape" Style="{StaticResource Tool}" Checked="Tool_Checked" Tag="Şekil: şekli seç, tuvalde sürükleyerek çiz. Çizgi / Ok: başlangıçtan bitişe sürükle (Shift = 15° adım). Dikdörtgen vb.: Shift = kare/daire.">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Style="{StaticResource Ico}" Data="{StaticResource IcShape}"/>
+                            <TextBlock Text="Şekil" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton x:Name="rbStamp" Style="{StaticResource Tool}" Checked="Tool_Checked" Tag="Fotoğraf Yerleştir: önce fotoğraf seç ya da dosyayı pencereye sürükle-bırak, sonra tuvale tıkla.">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Style="{StaticResource Ico}" Data="{StaticResource IcImage}"/>
+                            <TextBlock Text="Fotoğraf Yerleştir" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton x:Name="rbCrop" Style="{StaticResource Tool}" Checked="Tool_Checked" Tag="Kırpma: görsel üzerinde sürükleyerek alan çiz, sonra sağ panelden Kırp'a bas (veya Enter).">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Style="{StaticResource Ico}" Data="{StaticResource IcCropSel}"/>
+                            <TextBlock Text="Kırpma Seçimi" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </RadioButton>
 
-                <TextBlock Style="{StaticResource Hdr}" Text="KISAYOLLAR" Margin="16,22,0,4"/>
-                <TextBlock Margin="16,0,12,0" Foreground="#77777C" FontSize="11" LineHeight="17" TextWrapping="Wrap"
-                           Text="Tekerlek / orta tuş sürükle: fırça boyutu&#x0A;Ctrl + tekerlek: yakınlaştır&#x0A;Orta tuş (fırça dışı): kaydır&#x0A;Boşluk + sürükle: kaydır&#x0A;Del: nesneyi sil&#x0A;Enter: nesneleri uygula&#x0A;Ctrl + D: nesneyi çoğalt"/>
-            </StackPanel>
+                    <TextBlock Style="{StaticResource Hdr}" Text="KISAYOLLAR" Margin="16,20,0,4"/>
+                    <TextBlock Margin="16,0,12,0" Foreground="#77777C" FontSize="11" LineHeight="17" TextWrapping="Wrap"
+                               Text="Ctrl + N: yeni görsel&#x0A;Tekerlek / orta tuş sürükle: fırça boyutu&#x0A;Ctrl + tekerlek: imleçte yakınlaştır&#x0A;Shift + tık: son noktadan düz çizgi&#x0A;Boşluk + sürükle: kaydır&#x0A;Alt + tekerlek: kaydır&#x0A;Del: nesneyi sil&#x0A;PageUp / PageDown: bir öne / arkaya&#x0A;Ctrl + PageUp / PageDown: en öne / en arkaya&#x0A;Enter: nesneleri uygula / kırp&#x0A;Ctrl + D: çoğalt&#x0A;Ctrl + V: panodan yapıştır&#x0A;Resmi pencereye sürükle-bırak: ekle"/>
+                </StackPanel>
+            </ScrollViewer>
         </Border>
 
-        <!-- Sağ: özellikler -->
-        <Border DockPanel.Dock="Right" Width="270" Background="#252526">
+        <!-- Sağ: bağlamsal özellikler (sadece o an ilgili bölümler görünür) -->
+        <Border DockPanel.Dock="Right" Width="280" Background="#252526">
             <ScrollViewer VerticalScrollBarVisibility="Auto">
-                <StackPanel Margin="16,4,12,16">
-                    <TextBlock Style="{StaticResource Hdr}" Text="RENK"/>
-                    <DockPanel>
-                        <Border x:Name="colorPreview" DockPanel.Dock="Left" Width="30" Height="30" CornerRadius="6" BorderBrush="#666" BorderThickness="1" Margin="0,0,8,0" Background="#FF3B30"/>
-                        <TextBox x:Name="tbColor" Text="#FF3B30" VerticalContentAlignment="Center" Background="#1E1E1E" Foreground="White" BorderBrush="#555" CaretBrush="White" Padding="6,4" TextChanged="Color_Changed" ToolTip="Renk adı veya #RRGGBB"/>
-                    </DockPanel>
-                    <WrapPanel x:Name="presets" Margin="0,8,0,0"/>
+                <StackPanel Margin="16,6,12,16">
+                    <TextBlock x:Name="panelTitle" FontSize="15" FontWeight="SemiBold" Foreground="White" Margin="0,12,0,0" Text="Seç"/>
+                    <TextBlock x:Name="panelHint" Foreground="#8E8E93" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0"/>
 
-                    <TextBlock Style="{StaticResource Hdr}" Text="FIRÇA / SİLGİ / KLON"/>
-                    <DockPanel>
-                        <TextBlock DockPanel.Dock="Right" Foreground="#8E8E93" Text="{Binding Value, ElementName=slBrush, StringFormat={}{0:0} px}"/>
-                        <TextBlock Text="Boyut"/>
-                    </DockPanel>
-                    <Slider x:Name="slBrush" Minimum="2" Maximum="300" Value="30"/>
-                    <TextBlock Foreground="#6E6E73" FontSize="11" Margin="0,2,0,0" Text="İpucu: fare tekerleği veya orta tuşla sürükleyerek de ayarla."/>
-                    <DockPanel Margin="0,8,0,0">
-                        <TextBlock DockPanel.Dock="Right" Foreground="#8E8E93" Text="{Binding Value, ElementName=slSoft, StringFormat={}{0:0}%}"/>
-                        <TextBlock Text="Yumuşaklık"/>
-                    </DockPanel>
-                    <Slider x:Name="slSoft" Minimum="0" Maximum="100" Value="20"/>
-                    <CheckBox x:Name="cbAligned" Content="Hizalı klon" IsChecked="True"/>
-
-                    <TextBlock Style="{StaticResource Hdr}" Text="SİHİRLİ DEĞNEK"/>
-                    <DockPanel>
-                        <TextBlock DockPanel.Dock="Right" Foreground="#8E8E93" Text="{Binding Value, ElementName=slTol, StringFormat={}{0:0}}"/>
-                        <TextBlock Text="Tolerans"/>
-                    </DockPanel>
-                    <Slider x:Name="slTol" Minimum="0" Maximum="150" Value="30"/>
-                    <CheckBox x:Name="cbContig" Content="Sadece bitişik alan" IsChecked="True"/>
-
-                    <TextBlock Style="{StaticResource Hdr}" Text="YAZI"/>
-                    <TextBlock Text="Yazı tipi" Margin="0,0,0,4"/>
-                    <ComboBox x:Name="cbFont" Style="{StaticResource DarkCombo}" SelectionChanged="Font_SelChanged">
-                        <ComboBox.ItemTemplate>
-                            <DataTemplate>
-                                <TextBlock Text="{Binding}" FontFamily="{Binding}" FontSize="15"/>
-                            </DataTemplate>
-                        </ComboBox.ItemTemplate>
-                    </ComboBox>
-                    <DockPanel Margin="0,10,0,0">
-                        <TextBlock DockPanel.Dock="Right" Foreground="#8E8E93" Text="{Binding Value, ElementName=slFont, StringFormat={}{0:0} px}"/>
-                        <TextBlock Text="Boyut"/>
-                    </DockPanel>
-                    <Slider x:Name="slFont" Minimum="8" Maximum="400" Value="48" ValueChanged="Font_Changed"/>
-                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                        <ToggleButton x:Name="tgBold" Style="{StaticResource Chip}" Content="B" FontWeight="Bold" ToolTip="Kalın" Click="TextStyle_Click"/>
-                        <ToggleButton x:Name="tgItalic" Style="{StaticResource Chip}" Content="I" FontStyle="Italic" ToolTip="İtalik" Click="TextStyle_Click"/>
+                    <!-- GÖRSEL (hiçbir şey seçili değilken) -->
+                    <StackPanel x:Name="secImage">
+                        <TextBlock Style="{StaticResource Hdr}" Text="GÖRSEL"/>
+                        <Button Style="{StaticResource SmallBtn}" Click="FilmEffect_Click" Margin="0,2,0,0" ToolTip="Hazır film filtreleri">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Style="{StaticResource Ico}" Data="{StaticResource IcFilm}"/>
+                                <TextBlock Text="Film Efekti…" Margin="7,0,0,0" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource SmallBtn}" Click="New_Click" Margin="0,4,0,0" ToolTip="Ctrl+N">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Style="{StaticResource Ico}" Data="{StaticResource IcNew}"/>
+                                <TextBlock Text="Yeni Görsel…" Margin="7,0,0,0" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
                     </StackPanel>
 
-                    <TextBlock Style="{StaticResource Hdr}" Text="FOTOĞRAF EKLE"/>
-                    <Button Content="➕ Fotoğraf Seç…" Click="AddPhoto_Click" Margin="0,2,0,6"/>
-                    <TextBlock Text="Şeffaf alan görünümü" Margin="0,4,0,3"/>
-                    <ComboBox x:Name="canvasBgMode" Style="{StaticResource DarkCombo}" SelectedIndex="0"
-                              SelectionChanged="CanvasBg_Changed" Margin="0,0,0,8">
-                        <ComboBoxItem Content="Kareli"/>
-                        <ComboBoxItem Content="Koyu"/>
-                        <ComboBoxItem Content="Siyah"/>
-                        <ComboBoxItem Content="Gizle"/>
-                    </ComboBox>
-                    <DockPanel>
-                        <TextBlock DockPanel.Dock="Right" Foreground="#8E8E93" Text="{Binding Value, ElementName=slStamp, StringFormat={}{0:0}%}"/>
-                        <TextBlock Text="Ölçek"/>
-                    </DockPanel>
-                    <Slider x:Name="slStamp" Minimum="1" Maximum="400" Value="100" ValueChanged="Stamp_Changed"/>
+                    <!-- RENK -->
+                    <StackPanel x:Name="secColor">
+                        <TextBlock x:Name="hdrColor" Style="{StaticResource Hdr}" Text="RENK"/>
+                        <DockPanel>
+                            <Border x:Name="colorPreview" DockPanel.Dock="Left" Width="30" Height="30" CornerRadius="6" BorderBrush="#888" BorderThickness="1" Margin="0,0,8,0" Background="#FF3B30"
+                                    Cursor="Hand" ToolTip="Renk paletini aç" MouseLeftButtonDown="ColorPreview_Click"/>
+                            <TextBox x:Name="tbColor" Text="#FF3B30" VerticalContentAlignment="Center" Background="#1E1E1E" Foreground="White" BorderBrush="#555" CaretBrush="White" Padding="6,4" TextChanged="Color_Changed" ToolTip="Renk adı veya #RRGGBB"/>
+                        </DockPanel>
+                        <WrapPanel x:Name="presets" Margin="-2,8,0,0"/>
+                        <TextBlock Foreground="#6E6E73" FontSize="11" Margin="0,4,0,0" TextWrapping="Wrap" Text="Renk kutusuna ya da ⋯ düğmesine tıklayarak tam renk paletini aç."/>
+                    </StackPanel>
 
-                    <TextBlock Style="{StaticResource Hdr}" Text="SEÇİLİ NESNE"/>
-                    <DockPanel>
-                        <TextBlock DockPanel.Dock="Right" Foreground="#8E8E93" Text="{Binding Value, ElementName=slAngle, StringFormat={}{0:0}°}"/>
-                        <TextBlock Text="Döndür (0–360°)"/>
-                    </DockPanel>
-                    <Slider x:Name="slAngle" Minimum="0" Maximum="360" Value="0" ValueChanged="Angle_Changed"/>
-                    <Button Style="{StaticResource Accent}" Content="✔ Nesneleri Uygula (Enter)" Click="ApplyFloats_Click" Margin="0,10,0,0"/>
-                    <UniformGrid Columns="2">
-                        <Button Content="⎘ Çoğalt" Click="Duplicate_Click"/>
-                        <Button Content="🗑 Sil" Click="DeleteSel_Click"/>
-                    </UniformGrid>
-                    <TextBlock Foreground="#6E6E73" FontSize="11" TextWrapping="Wrap" Margin="0,6,0,0"
-                               Text="Sürükle: taşı • Köşe: boyutlandır • Üstteki yuvarlak: 360° döndür (Shift = 15° adım) • Ok tuşları: ince ayar"/>
+                    <!-- FIRÇA / SİLGİ / KLON / EFEKT -->
+                    <StackPanel x:Name="secBrush">
+                        <TextBlock Style="{StaticResource Hdr}" Text="FIRÇA AYARLARI"/>
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Right" Foreground="#8E8E93" Text="{Binding Value, ElementName=slBrush, StringFormat={}{0:0} px}"/>
+                            <TextBlock Text="Boyut"/>
+                        </DockPanel>
+                        <Slider x:Name="slBrush" Minimum="2" Maximum="300" Value="30"/>
+                        <TextBlock Foreground="#6E6E73" FontSize="11" Margin="0,2,0,0" TextWrapping="Wrap" Text="İpucu: fare tekerleği veya orta tuşla sürükleyerek de ayarla."/>
+                        <DockPanel Margin="0,8,0,0">
+                            <TextBlock DockPanel.Dock="Right" Foreground="#8E8E93" Text="{Binding Value, ElementName=slSoft, StringFormat={}{0:0}%}"/>
+                            <TextBlock Text="Yumuşaklık"/>
+                        </DockPanel>
+                        <Slider x:Name="slSoft" Minimum="0" Maximum="100" Value="20"/>
+                        <CheckBox x:Name="cbAligned" Content="Hizalı klon" IsChecked="True"/>
+                        <CheckBox x:Name="cbStraight" Content="Düz çizgi modu (sürükle)" ToolTip="Fırça / silgi / efekt: basılı tutup sürükleyince düz çizgi çeker. Shift = 45° adım."/>
+                    </StackPanel>
+
+                    <StackPanel x:Name="secEffect">
+                        <TextBlock Style="{StaticResource Hdr}" Text="EFEKT"/>
+                        <ComboBox x:Name="cbEffect" Style="{StaticResource DarkCombo}"/>
+                        <DockPanel Margin="0,10,0,0">
+                            <TextBlock DockPanel.Dock="Right" Foreground="#8E8E93" Text="{Binding Value, ElementName=slEffect, StringFormat={}{0:0}%}"/>
+                            <TextBlock Text="Efekt gücü"/>
+                        </DockPanel>
+                        <Slider x:Name="slEffect" Minimum="1" Maximum="100" Value="50"/>
+                    </StackPanel>
+
+                    <!-- SİHİRLİ DEĞNEK -->
+                    <StackPanel x:Name="secWand">
+                        <TextBlock Style="{StaticResource Hdr}" Text="SİHİRLİ DEĞNEK"/>
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Right" Foreground="#8E8E93" Text="{Binding Value, ElementName=slTol, StringFormat={}{0:0}}"/>
+                            <TextBlock Text="Tolerans"/>
+                        </DockPanel>
+                        <Slider x:Name="slTol" Minimum="0" Maximum="150" Value="30"/>
+                        <CheckBox x:Name="cbContig" Content="Sadece bitişik alan" IsChecked="True"/>
+                    </StackPanel>
+
+                    <!-- KIRPMA -->
+                    <StackPanel x:Name="secCrop">
+                        <TextBlock Style="{StaticResource Hdr}" Text="KIRPMA"/>
+                        <TextBlock x:Name="cropInfo" Foreground="#B0B0B5" TextWrapping="Wrap" Text="Seçim yok — görsel üzerinde sürükleyerek alan çiz."/>
+                        <Button x:Name="btnCropApply" Style="{StaticResource Accent}" Click="Crop_Click" Margin="0,10,0,0" ToolTip="Enter" IsEnabled="False">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Style="{StaticResource Ico}" Data="{StaticResource IcCrop}"/>
+                                <TextBlock Text="Kırp (Enter)" Margin="7,0,0,0" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource SmallBtn}" Click="ClearCrop_Click" Margin="0,4,0,0" Content="Seçimi Temizle"/>
+                    </StackPanel>
+
+                    <!-- ŞEKİL -->
+                    <StackPanel x:Name="secShape">
+                        <TextBlock Style="{StaticResource Hdr}" Text="ŞEKİL"/>
+                        <WrapPanel x:Name="shapeKinds" Margin="-3,2,0,4"/>
+                        <StackPanel x:Name="shapeFillStroke">
+                            <CheckBox x:Name="cbShapeFill" Content="Dolgu (yukarıdaki renk)" IsChecked="True" Click="ShapeProp_Click"/>
+                            <CheckBox x:Name="cbShapeStroke" Content="Çerçeve" IsChecked="True" Click="ShapeProp_Click"/>
+                        </StackPanel>
+                        <StackPanel x:Name="shapeStrokeColor">
+                            <TextBlock Text="Çerçeve rengi" Margin="0,10,0,4"/>
+                            <DockPanel>
+                                <Border x:Name="strokePreview" DockPanel.Dock="Left" Width="26" Height="26" CornerRadius="6" BorderBrush="#888" BorderThickness="1" Margin="0,0,8,0" Background="White"
+                                        Cursor="Hand" ToolTip="Renk paletini aç" MouseLeftButtonDown="StrokePreview_Click"/>
+                                <TextBox x:Name="tbStroke" Text="#FFFFFF" VerticalContentAlignment="Center" Background="#1E1E1E" Foreground="White" BorderBrush="#555" CaretBrush="White" Padding="6,4" TextChanged="Stroke_Changed" ToolTip="Çerçeve rengi (#RRGGBB)"/>
+                            </DockPanel>
+                            <WrapPanel x:Name="strokePresets" Margin="-2,8,0,0"/>
+                        </StackPanel>
+                        <DockPanel Margin="0,10,0,0">
+                            <TextBlock DockPanel.Dock="Right" Foreground="#8E8E93" Text="{Binding Value, ElementName=slStrokeW, StringFormat={}{0:0} px}"/>
+                            <TextBlock x:Name="lblStrokeW" Text="Çerçeve kalınlığı"/>
+                        </DockPanel>
+                        <Slider x:Name="slStrokeW" Minimum="1" Maximum="60" Value="4" ValueChanged="ShapeSlider_Changed"/>
+                        <DockPanel Margin="0,8,0,0">
+                            <TextBlock DockPanel.Dock="Right" Foreground="#8E8E93" Text="{Binding Value, ElementName=slShapeOpacity, StringFormat={}{0:0}%}"/>
+                            <TextBlock Text="Opaklık"/>
+                        </DockPanel>
+                        <Slider x:Name="slShapeOpacity" Minimum="5" Maximum="100" Value="100" ValueChanged="ShapeSlider_Changed"/>
+                    </StackPanel>
+
+                    <!-- FOTOĞRAF -->
+                    <StackPanel x:Name="secPhoto">
+                        <TextBlock Style="{StaticResource Hdr}" Text="FOTOĞRAF"/>
+                        <Button Click="AddPhoto_Click" Margin="0,2,0,4" Style="{StaticResource SmallBtn}">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Style="{StaticResource Ico}" Data="{StaticResource IcPlus}"/>
+                                <TextBlock Text="Fotoğraf Seç…" Margin="7,0,0,0" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <DockPanel Margin="0,6,0,0">
+                            <TextBlock DockPanel.Dock="Right" Foreground="#8E8E93" Text="{Binding Value, ElementName=slStamp, StringFormat={}{0:0}%}"/>
+                            <TextBlock Text="Ölçek"/>
+                        </DockPanel>
+                        <Slider x:Name="slStamp" Minimum="1" Maximum="400" Value="100" ValueChanged="Stamp_Changed"/>
+                    </StackPanel>
+
+                    <!-- YAZI -->
+                    <StackPanel x:Name="secText">
+                        <TextBlock Style="{StaticResource Hdr}" Text="YAZI"/>
+                        <Button Click="EditText_Click" Style="{StaticResource SmallBtn}" Margin="0,2,0,0" ToolTip="Çift tıklayarak da açılır">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Style="{StaticResource Ico}" Data="{StaticResource IcEdit}"/>
+                                <TextBlock Text="Yazıyı Düzenle (font, boyut, renk)" Margin="7,0,0,0" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+
+                    <!-- SEÇİLİ NESNE -->
+                    <StackPanel x:Name="secObject">
+                        <TextBlock Style="{StaticResource Hdr}" Text="DÖNDÜR VE SIRALA"/>
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Right" Foreground="#8E8E93" Text="{Binding Value, ElementName=slAngle, StringFormat={}{0:0}°}"/>
+                            <TextBlock Text="Döndür (0–360°)"/>
+                        </DockPanel>
+                        <Slider x:Name="slAngle" Minimum="0" Maximum="360" Value="0" ValueChanged="Angle_Changed"/>
+                        <UniformGrid Columns="2" Margin="-3,8,-3,0">
+                            <Button Style="{StaticResource SmallBtn}" Click="ZFront_Click" ToolTip="En öne getir (Ctrl+PageUp)">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Style="{StaticResource Ico}" Data="{StaticResource IcFront}"/>
+                                    <TextBlock Text="En Öne" Margin="5,0,0,0" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <Button Style="{StaticResource SmallBtn}" Click="ZBack_Click" ToolTip="En arkaya gönder (Ctrl+PageDown)">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Style="{StaticResource Ico}" Data="{StaticResource IcBack}"/>
+                                    <TextBlock Text="En Arkaya" Margin="5,0,0,0" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <Button Style="{StaticResource SmallBtn}" Click="ZUp_Click" ToolTip="Bir öne (PageUp)">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Style="{StaticResource Ico}" Data="{StaticResource IcForward}"/>
+                                    <TextBlock Text="Bir Öne" Margin="5,0,0,0" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <Button Style="{StaticResource SmallBtn}" Click="ZDown_Click" ToolTip="Bir arkaya (PageDown)">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Style="{StaticResource Ico}" Data="{StaticResource IcBackward}"/>
+                                    <TextBlock Text="Bir Arkaya" Margin="5,0,0,0" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <Button Style="{StaticResource SmallBtn}" Click="Duplicate_Click" ToolTip="Ctrl+D">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Style="{StaticResource Ico}" Data="{StaticResource IcDup}"/>
+                                    <TextBlock Text="Çoğalt" Margin="5,0,0,0" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <Button Style="{StaticResource SmallBtn}" Click="DeleteSel_Click" ToolTip="Del">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Style="{StaticResource Ico}" Data="{StaticResource IcTrash}"/>
+                                    <TextBlock Text="Sil" Margin="5,0,0,0" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                        </UniformGrid>
+                    </StackPanel>
+
+                    <!-- UYGULA -->
+                    <StackPanel x:Name="secApply">
+                        <Button Style="{StaticResource Accent}" Click="ApplyFloats_Click" Margin="0,14,0,0" ToolTip="Enter">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Style="{StaticResource Ico}" Data="{StaticResource IcCheck}"/>
+                                <TextBlock Text="Nesneleri Uygula (Enter)" Margin="7,0,0,0" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <TextBlock Foreground="#6E6E73" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0"
+                                   Text="Uygulanmayan nesneler hâlâ düzenlenebilir. Kaydederken otomatik uygulanır."/>
+                    </StackPanel>
+
+                    <!-- GÖRÜNÜM -->
+                    <StackPanel x:Name="secView">
+                        <TextBlock Style="{StaticResource Hdr}" Text="GÖRÜNÜM"/>
+                        <TextBlock Text="Şeffaf alan görünümü" Margin="0,0,0,4"/>
+                        <ComboBox x:Name="canvasBgMode" Style="{StaticResource DarkCombo}" SelectedIndex="0" SelectionChanged="CanvasBg_Changed">
+                            <ComboBoxItem Content="Kareli"/>
+                            <ComboBoxItem Content="Koyu"/>
+                            <ComboBoxItem Content="Siyah"/>
+                            <ComboBoxItem Content="Gizle"/>
+                        </ComboBox>
+                    </StackPanel>
                 </StackPanel>
             </ScrollViewer>
         </Border>
@@ -518,7 +826,6 @@
                                MouseLeftButtonDown="Img_Down" MouseRightButtonDown="Img_RDown"
                                MouseMove="Img_Move" MouseLeftButtonUp="Img_Up" MouseLeave="Img_Leave"/>
 
-                        <!-- Sürüklenebilir yazı / fotoğraf nesneleri (resmin dışına taşan kısım kırpılır) -->
                         <Canvas x:Name="floatLayer" ClipToBounds="True" IsHitTestVisible="True"
                                 PreviewMouseLeftButtonDown="Float_Down" MouseMove="Float_Move" MouseLeftButtonUp="Float_Up"/>
 
@@ -529,7 +836,6 @@
                             <Ellipse x:Name="srcRing" Visibility="Collapsed" Stroke="#00FF66" StrokeThickness="2" StrokeDashArray="3 2"/>
                         </Canvas>
 
-                        <!-- Seçim çerçevesi + tutamaçlar (kırpılmaz) -->
                         <Canvas x:Name="gizmoLayer" IsHitTestVisible="True"
                                 PreviewMouseLeftButtonDown="Float_Down" MouseMove="Float_Move" MouseLeftButtonUp="Float_Up"/>
                     </Grid>
