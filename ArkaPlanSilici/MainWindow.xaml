@@ -484,7 +484,9 @@
                 </WrapPanel>
             </DockPanel>
         </Border>
-
+        <Border DockPanel.Dock="Top" Background="#2A2A2C" Padding="8,3" BorderBrush="#1A1A1A" BorderThickness="0,1,0,0">
+            <WrapPanel x:Name="adjustHost" Orientation="Horizontal"/>
+        </Border>
         <!-- Alt durum çubuğu -->
         <Border DockPanel.Dock="Bottom" Background="#252526" Padding="12,6">
             <DockPanel>

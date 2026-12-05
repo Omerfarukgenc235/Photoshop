@@ -36,6 +36,11 @@ using ShapePath = System.Windows.Shapes.Path;
 using Size = System.Windows.Size;
 using TextBox = System.Windows.Controls.TextBox;
 
+using CheckBox = System.Windows.Controls.CheckBox;
+using Orientation = System.Windows.Controls.Orientation;
+using Panel = System.Windows.Controls.Panel;
+using RadioButton = System.Windows.Controls.RadioButton;
+
 namespace ArkaPlanSilici
 {
     public partial class MainWindow : Window
@@ -113,7 +118,7 @@ namespace ArkaPlanSilici
                 Template = BtnTemplate(),
                 Foreground = Brushes.White,
                 Background = new SolidColorBrush(accent ? Color.FromRgb(10, 132, 255) : Color.FromRgb(58, 58, 64)),
-                Padding = new Thickness(14, 7,0,0),
+                Padding = new Thickness(14, 7, 14, 7),
                 Margin = new Thickness(3),
                 Cursor = Cursors.Hand
             };
@@ -129,7 +134,7 @@ namespace ArkaPlanSilici
                 Foreground = Brushes.White,
                 BorderBrush = new SolidColorBrush(Color.FromRgb(85, 88, 95)),
                 CaretBrush = Brushes.White,
-                Padding = new Thickness(6, 4,0,0),
+                Padding = new Thickness(6, 4, 6, 4),
                 VerticalContentAlignment = VerticalAlignment.Center
             };
         }
@@ -485,6 +490,11 @@ namespace ArkaPlanSilici
                 ("Kare 1080×1080", 1080, 1080), ("Story 1080×1920", 1080, 1920), ("Simge 512×512", 512, 512),
                 ("Küçük 800×600", 800, 600), ("A4 dikey 2480×3508", 2480, 3508), ("A4 yatay 3508×2480", 3508, 2480)
             };
+            static readonly (string Name, int A, int B)[] Ratios =
+            {
+                ("16:9", 16, 9), ("9:16", 9, 16), ("4:3", 4, 3), ("3:4", 3, 4), ("1:1", 1, 1),
+                ("3:2", 3, 2), ("2:3", 2, 3), ("4:5", 4, 5), ("5:4", 5, 4), ("21:9", 21, 9)
+            };
             static int lastW = 1280, lastH = 720, lastBg = 1;
             static Color lastCustom = Color.FromRgb(30, 144, 255);
 
@@ -493,9 +503,12 @@ namespace ArkaPlanSilici
 
             readonly TextBox tbW, tbH;
             readonly RadioButton rbT, rbWhite, rbBlack, rbCustom;
+            readonly CheckBox cbLock;
             readonly Border customSw;
             readonly TextBlock mp;
             Color custom = lastCustom;
+            bool busy;
+            double lockRatio = 16.0 / 9.0;
 
             public NewImageWindow()
             {
@@ -507,14 +520,19 @@ namespace ArkaPlanSilici
                 Background = new SolidColorBrush(DlgBg);
                 Foreground = Brushes.White;
 
-                var outer = new StackPanel { Margin = new Thickness(22), Width = 470 };
+                var outer = new StackPanel { Margin = new Thickness(22), Width = 500 };
+                var inv = CultureInfo.InvariantCulture;
 
                 outer.Children.Add(DlgLabel("BOYUT (piksel)"));
-                tbW = MkTb(90, lastW.ToString(CultureInfo.InvariantCulture));
-                tbH = MkTb(90, lastH.ToString(CultureInfo.InvariantCulture));
-                mp = new TextBlock { Foreground = new SolidColorBrush(Color.FromRgb(142, 142, 147)), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0) };
-                var swap = MkBtn("⇄"); swap.ToolTip = "Genişlik ve yüksekliği değiştir"; swap.Padding = new Thickness(10, 5, 0, 0);
-                swap.Click += (s, e) => { var t = tbW.Text; tbW.Text = tbH.Text; tbH.Text = t; };
+                tbW = MkTb(90, lastW.ToString(inv));
+                tbH = MkTb(90, lastH.ToString(inv));
+                mp = new TextBlock { Foreground = Br(142, 142, 147), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0) };
+                var swap = MkBtn("⇄"); swap.ToolTip = "Genişlik ve yüksekliği değiştir"; swap.Padding = new Thickness(10, 5, 10, 5);
+                swap.Click += (s, e) =>
+                {
+                    int a, b;
+                    if (TryDims(out a, out b)) SetDims(b, a);
+                };
                 var sizeRow = new StackPanel { Orientation = Orientation.Horizontal };
                 sizeRow.Children.Add(tbW);
                 sizeRow.Children.Add(new TextBlock { Text = "×", Margin = new Thickness(8, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center, FontSize = 16 });
@@ -522,16 +540,57 @@ namespace ArkaPlanSilici
                 sizeRow.Children.Add(swap);
                 sizeRow.Children.Add(mp);
                 outer.Children.Add(sizeRow);
-                tbW.TextChanged += (s, e) => UpdateMp();
-                tbH.TextChanged += (s, e) => UpdateMp();
+
+                cbLock = new CheckBox { Content = "Oranı kilitle (biri değişince diğeri de değişir)", Foreground = Brushes.White, Margin = new Thickness(0, 10, 0, 0), Cursor = Cursors.Hand };
+                Skin(cbLock, Application_MainWindow());
+                cbLock.Checked += (s, e) =>
+                {
+                    int a, b;
+                    if (TryDims(out a, out b)) lockRatio = (double)a / b;
+                };
+                outer.Children.Add(cbLock);
+
+                tbW.TextChanged += (s, e) =>
+                {
+                    int a;
+                    if (!busy && cbLock.IsChecked == true && lockRatio > 0 && int.TryParse(tbW.Text, out a) && a > 0)
+                    {
+                        busy = true;
+                        tbH.Text = Math.Max(1, (int)Math.Round(a / lockRatio)).ToString(inv);
+                        busy = false;
+                    }
+                    UpdateMp();
+                };
+                tbH.TextChanged += (s, e) =>
+                {
+                    int b;
+                    if (!busy && cbLock.IsChecked == true && lockRatio > 0 && int.TryParse(tbH.Text, out b) && b > 0)
+                    {
+                        busy = true;
+                        tbW.Text = Math.Max(1, (int)Math.Round(b * lockRatio)).ToString(inv);
+                        busy = false;
+                    }
+                    UpdateMp();
+                };
+
+                outer.Children.Add(DlgLabel("EN-BOY ORANI", 18));
+                var ratioChips = new WrapPanel { Margin = new Thickness(-3, 0, 0, 0) };
+                foreach (var rt in Ratios)
+                {
+                    var r = rt;
+                    var b = MkBtn(r.Name); b.Padding = new Thickness(12, 5, 12, 5); b.FontSize = 12; b.MinWidth = 52;
+                    b.Click += (s, e) => ApplyRatio(r.A, r.B);
+                    ratioChips.Children.Add(b);
+                }
+                outer.Children.Add(ratioChips);
 
                 outer.Children.Add(DlgLabel("HAZIR ÖLÇÜLER", 18));
                 var chips = new WrapPanel { Margin = new Thickness(-3, 0, 0, 0) };
                 foreach (var pr in Presets)
                 {
                     var p = pr;
-                    var b = MkBtn(p.Name); b.Padding = new Thickness(10, 5, 0, 0); b.FontSize = 12;
-                    b.Click += (s, e) => { tbW.Text = p.W.ToString(CultureInfo.InvariantCulture); tbH.Text = p.H.ToString(CultureInfo.InvariantCulture); };
+                    var b = MkBtn(p.Name); b.Padding = new Thickness(10, 5, 10, 5); b.FontSize = 12;
+                    b.Click += (s, e) => SetDims(p.W, p.H);
                     chips.Children.Add(b);
                 }
                 outer.Children.Add(chips);
@@ -546,7 +605,7 @@ namespace ArkaPlanSilici
                     Width = 28,
                     Height = 28,
                     CornerRadius = new CornerRadius(6),
-                    BorderBrush = new SolidColorBrush(Color.FromRgb(136, 136, 136)),
+                    BorderBrush = Br(136, 136, 136),
                     BorderThickness = new Thickness(1),
                     Background = new SolidColorBrush(custom),
                     Cursor = Cursors.Hand,
@@ -580,11 +639,51 @@ namespace ArkaPlanSilici
                 Loaded += (s, e) => { tbW.Focus(); tbW.SelectAll(); };
             }
 
+            static Window Application_MainWindow()
+            {
+                return System.Windows.Application.Current != null ? System.Windows.Application.Current.MainWindow : null;
+            }
+
+            bool TryDims(out int a, out int b)
+            {
+                a = 0; b = 0;
+                return int.TryParse(tbW.Text, out a) && int.TryParse(tbH.Text, out b) && a > 0 && b > 0;
+            }
+
+            void SetDims(int a, int b)
+            {
+                var inv = CultureInfo.InvariantCulture;
+                busy = true;
+                tbW.Text = a.ToString(inv);
+                tbH.Text = b.ToString(inv);
+                busy = false;
+                if (cbLock.IsChecked == true && b > 0) lockRatio = (double)a / b;
+                UpdateMp();
+            }
+
+            // Mevcut en uzun kenarı koruyarak seçilen orana geçer (1920×1080 → 9:16 = 1080×1920).
+            void ApplyRatio(int ra, int rb)
+            {
+                int a, b;
+                int lng = TryDims(out a, out b) ? Math.Max(a, b) : 1920;
+                lng = Math.Min(lng, 10000);
+                int nw, nh;
+                if (ra >= rb) { nw = lng; nh = Math.Max(1, (int)Math.Round(lng * (double)rb / ra)); }
+                else { nh = lng; nw = Math.Max(1, (int)Math.Round(lng * (double)ra / rb)); }
+                SetDims(nw, nh);
+            }
+
+            static int Gcd(int a, int b) { while (b != 0) { int t = a % b; a = b; b = t; } return a; }
+
             void UpdateMp()
             {
                 int a, b;
-                if (int.TryParse(tbW.Text, out a) && int.TryParse(tbH.Text, out b) && a > 0 && b > 0)
-                    mp.Text = $"{(double)a * b / 1e6:0.0} MP";
+                if (TryDims(out a, out b))
+                {
+                    int g = Gcd(a, b), ra = a / g, rb = b / g;
+                    string ratio = (ra <= 32 && rb <= 32) ? ra + ":" + rb : ((double)a / b).ToString("0.00", CultureInfo.InvariantCulture) + ":1";
+                    mp.Text = ((double)a * b / 1e6).ToString("0.0") + " MP  •  " + ratio;
+                }
                 else mp.Text = "";
             }
 
@@ -1027,7 +1126,7 @@ namespace ArkaPlanSilici
                 colorBox = MkTb(110, startHex);
                 var paletteBtn = MkBtn("Renk paleti…");
                 paletteBtn.Margin = new Thickness(8, 0, 0, 0);
-                paletteBtn.Padding = new Thickness(12, 5, 0, 0);
+                paletteBtn.Padding = new Thickness(12, 5, 12, 5);
                 Action openPalette = () =>
                 {
                     Color cur;
@@ -1249,6 +1348,8 @@ namespace ArkaPlanSilici
 
         void Window_Loaded(object s, RoutedEventArgs e)
         {
+            BuildAdjustBar();   // <-- bunu ekle
+
             // hızlı renk paletleri (ana renk ve çerçeve rengi)
             BuildQuickPalette(presets, tbColor);
             BuildQuickPalette(strokePresets, tbStroke);
@@ -3727,5 +3828,1122 @@ namespace ArkaPlanSilici
             win.ShowDialog();
             return result;
         }
+
+        // ===== KISA KODDAN AKTARILAN YARDIMCILAR =====
+        // =====================================================================
+        //  Ortak küçük yardımcılar
+        // =====================================================================
+        static SolidColorBrush Br(byte r, byte g, byte b) { return new SolidColorBrush(Color.FromRgb(r, g, b)); }
+        static byte ClampB(double v) { return (byte)(v < 0 ? 0 : v > 255 ? 255 : (int)(v + 0.5)); }
+        static double Cl01(double v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
+        static (string, Action) Mi(string t, Action a) { return (t, a); }
+
+        // Ana pencerenin koyu temalı stilini (Slider, CheckBox) diyaloglara uygular.
+        static T Skin<T>(T c, Window owner) where T : FrameworkElement
+        {
+            var st = owner?.TryFindResource(typeof(T)) as Style;
+            if (st != null) c.Style = st;
+            return c;
+        }
+
+        static Slider MkSlider(Window owner, double min, double max, double val)
+        {
+            return Skin(new Slider { Minimum = min, Maximum = max, Value = val }, owner);
+        }
+
+        static CheckBox MkCheck(Window owner, string text, bool on)
+        {
+            return Skin(new CheckBox { Content = text, IsChecked = on, Foreground = Brushes.White, Margin = new Thickness(0, 8, 0, 0) }, owner);
+        }
+
+        static Slider AddSliderRow(Panel host, Window owner, string label, double min, double max, double val, Action changed)
+        {
+            var sl = MkSlider(owner, min, max, val);
+            var vt = new TextBlock { Foreground = Br(142, 142, 147), Text = Math.Round(val).ToString("0", CultureInfo.InvariantCulture) };
+            var dp = new DockPanel { Margin = new Thickness(0, 10, 0, 0) };
+            DockPanel.SetDock(vt, Dock.Right);
+            dp.Children.Add(vt);
+            dp.Children.Add(new TextBlock { Text = label, Foreground = Brushes.White });
+            host.Children.Add(dp);
+            host.Children.Add(sl);
+            sl.ValueChanged += (s, e) =>
+            {
+                vt.Text = Math.Round(sl.Value).ToString("0", CultureInfo.InvariantCulture);
+                changed();
+            };
+            return sl;
+        }
+
+        static DrawingBrush CheckerBrush()
+        {
+            var group = new DrawingGroup();
+            group.Children.Add(new GeometryDrawing(Brushes.White, null, new RectangleGeometry(new Rect(0, 0, 16, 16))));
+            var sq = new GeometryGroup();
+            sq.Children.Add(new RectangleGeometry(new Rect(0, 0, 8, 8)));
+            sq.Children.Add(new RectangleGeometry(new Rect(8, 8, 8, 8)));
+            group.Children.Add(new GeometryDrawing(Br(190, 190, 190), null, sq));
+            return new DrawingBrush(group) { TileMode = TileMode.Tile, Viewport = new Rect(0, 0, 16, 16), ViewportUnits = BrushMappingMode.Absolute };
+        }
+
+        // =====================================================================
+        //  YENİ GÖRSEL penceresi  (en-boy oranı seçenekleri + oran kilidi eklendi)
+        // =====================================================================
+
+
+        // ===== KISA KODDAN AKTARILAN YENİ ARAÇLAR =====
+
+
+        // =====================================================================
+        //  Menü / ayar çubuğu
+        // =====================================================================
+        const string IcLevels = "M4,20 V11 M9,20 V4 M14,20 V13 M19,20 V8";
+        const string IcSharp = "M12,4 L21,20 H3 Z";
+        const string IcRefresh = "M3,12 A9,9 0 0 1 18.5,5.7 L21,8 M21,3 V8 H16 M21,12 A9,9 0 0 1 5.5,18.3 L3,16 M3,21 V16 H8";
+        const string IcSun = "M12,8 A4,4 0 1 0 12,16 A4,4 0 1 0 12,8 M12,2 V4 M12,20 V22 M4.9,4.9 L6.3,6.3 M17.7,17.7 L19.1,19.1 M2,12 H4 M20,12 H22 M4.9,19.1 L6.3,17.7 M17.7,6.3 L19.1,4.9";
+        const string IcSliders = "M4,21 V14 M4,10 V3 M12,21 V12 M12,8 V3 M20,21 V16 M20,12 V3 M1,14 H7 M9,8 H15 M17,16 H23";
+        const string IcFunnel = "M3,4 H21 L14,12.5 V19 L10,21 V12.5 Z";
+        const string IcFrame = "M3,3 H21 V21 H3 Z M7,7 H17 V17 H7 Z";
+        const string IcCircle = "M12,3 A9,9 0 1 0 12,21 A9,9 0 1 0 12,3";
+        const string IcMargin = "M4,4 H20 V20 H4 Z M8,12 H16 M12,8 V16";
+        const string IcLine = "M3,3 H21 V21 H3 Z";
+        const string IcRatio = "M3,6 H21 V18 H3 Z M7,10 H17";
+
+        System.Windows.Shapes.Path MkIcon(string data)
+        {
+            var p = new System.Windows.Shapes.Path { Data = Geometry.Parse(data) };
+            var st = TryFindResource("Ico") as Style;
+            if (st != null) p.Style = st;
+            return p;
+        }
+
+        static Border Sep()
+        {
+            return new Border { Width = 1, Height = 26, Background = Br(68, 68, 68), Margin = new Thickness(8, 4, 8, 4) };
+        }
+
+        void ShowMenu(FrameworkElement anchor, IEnumerable<(string Text, Action Act)> items)
+        {
+            var panel = new StackPanel { Margin = new Thickness(4) };
+            var pop = new System.Windows.Controls.Primitives.Popup
+            {
+                PlacementTarget = anchor,
+                Placement = PlacementMode.Bottom,
+                StaysOpen = false,
+                AllowsTransparency = true,
+                PopupAnimation = PopupAnimation.Fade
+            };
+            foreach (var it in items)
+            {
+                if (it.Text == "-")
+                {
+                    panel.Children.Add(new Border { Height = 1, Background = Br(75, 75, 82), Margin = new Thickness(6, 4, 6, 4) });
+                    continue;
+                }
+                var act = it.Act;
+                var row = new Border
+                {
+                    Padding = new Thickness(12, 7, 18, 7),
+                    CornerRadius = new CornerRadius(6),
+                    Background = Brushes.Transparent,
+                    Cursor = Cursors.Hand,
+                    Child = new TextBlock { Text = it.Text, Foreground = Brushes.White }
+                };
+                row.MouseEnter += (s, e) => row.Background = Br(10, 132, 255);
+                row.MouseLeave += (s, e) => row.Background = Brushes.Transparent;
+                row.MouseLeftButtonUp += (s, e) => { pop.IsOpen = false; act(); };
+                panel.Children.Add(row);
+            }
+            pop.Child = new Border
+            {
+                Background = Br(43, 43, 48),
+                BorderBrush = Br(74, 74, 82),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(8),
+                Margin = new Thickness(0, 4, 10, 10),
+                MinWidth = 200,
+                Child = panel,
+                Effect = new DropShadowEffect { BlurRadius = 10, ShadowDepth = 2, Opacity = 0.5, Color = Colors.Black }
+            };
+            pop.IsOpen = true;
+        }
+
+        UIElement AdjBtn(string icon, string text, string tip, Action<FrameworkElement> click, Func<IEnumerable<(string, Action)>> menu)
+        {
+            var sp = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 4, 0) };
+            var content = new StackPanel { Orientation = Orientation.Horizontal };
+            content.Children.Add(MkIcon(icon));
+            content.Children.Add(new TextBlock { Text = text, Margin = new Thickness(7, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center });
+            var main = new Button { Content = content, ToolTip = tip, Margin = new Thickness(3, 3, menu != null ? 1 : 3, 3) };
+            main.Click += (s, e) => click(main);
+            sp.Children.Add(main);
+            if (menu != null)
+            {
+                var arrow = new Button { Content = "▾", ToolTip = "Seçenekler", Padding = new Thickness(7, 6, 7, 6), Margin = new Thickness(0, 3, 3, 3) };
+                arrow.Click += (s, e) => ShowMenu(arrow, menu());
+                sp.Children.Add(arrow);
+            }
+            return sp;
+        }
+
+        void BuildAdjustBar()
+        {
+            if (adjustHost == null) return;
+            var hst = adjustHost.Children;
+            hst.Clear();
+
+            hst.Add(AdjBtn(IcLevels, "Otom Düzey", "Renk düzeylerini otomatik ayarlar", s => AutoLevel(0), () => new[] {
+                Mi("Otomatik düzey", () => AutoLevel(0)),
+                Mi("Otomatik kontrast", () => AutoLevel(1)),
+                Mi("Otomatik renk dengesi", () => AutoLevel(2)) }));
+
+            hst.Add(AdjBtn(IcSharp, "Keskinlik", "Keskinleştir / yumuşat", s => Sharpen("Keskinlik (orta)", 2, 1.2), () => new[] {
+                Mi("Hafif keskinlik", () => Sharpen("Keskinlik (hafif)", 1, 0.7)),
+                Mi("Orta keskinlik", () => Sharpen("Keskinlik (orta)", 2, 1.2)),
+                Mi("Güçlü keskinlik", () => Sharpen("Keskinlik (güçlü)", 2, 2.2)),
+                Mi("-", null),
+                Mi("Yumuşat", () => RunOp("Yumuşatma", (a, W, H) => BlurImage(a, W, H, 1, 2))) }));
+
+            hst.Add(AdjBtn(IcRefresh, "Tazeleme", "Parlak, canlı, hafif ışıltılı görünüm", s => Bloom("Tazeleme (orta)", 0.6), () => new[] {
+                Mi("Hafif", () => Bloom("Tazeleme (hafif)", 0.35)),
+                Mi("Orta", () => Bloom("Tazeleme (orta)", 0.6)),
+                Mi("Güçlü", () => Bloom("Tazeleme (güçlü)", 0.95)) }));
+
+            hst.Add(AdjBtn(IcSun, "Arka Işığı", "Karanlık (ters ışıklı) bölgeleri aydınlatır", s => Backlight("Arka ışığı (orta)", 0.75), () => new[] {
+                Mi("Hafif", () => Backlight("Arka ışığı (hafif)", 0.45)),
+                Mi("Orta", () => Backlight("Arka ışığı (orta)", 0.75)),
+                Mi("Güçlü", () => Backlight("Arka ışığı (güçlü)", 1.0)) }));
+
+            hst.Add(Sep());
+
+            hst.Add(AdjBtn(IcSliders, "Parlak, Renk", "Parlaklık, kontrast, doygunluk, ton, sıcaklık", s => OpenColorAdjust(), () => new[] {
+                Mi("Parlak, Renk penceresi…", () => OpenColorAdjust()),
+                Mi("-", null),
+                Mi("Parlaklık +", () => QuickAdj("Parlaklık +", new ColorAdj { Bri = 20 })),
+                Mi("Parlaklık −", () => QuickAdj("Parlaklık −", new ColorAdj { Bri = -20 })),
+                Mi("Kontrast +", () => QuickAdj("Kontrast +", new ColorAdj { Con = 25 })),
+                Mi("Kontrast −", () => QuickAdj("Kontrast −", new ColorAdj { Con = -25 })),
+                Mi("Doygunluk +", () => QuickAdj("Doygunluk +", new ColorAdj { Sat = 30 })),
+                Mi("Doygunluk −", () => QuickAdj("Doygunluk −", new ColorAdj { Sat = -30 })),
+                Mi("Sıcak ton", () => QuickAdj("Sıcak ton", new ColorAdj { Temp = 30 })),
+                Mi("Soğuk ton", () => QuickAdj("Soğuk ton", new ColorAdj { Temp = -30 })) }));
+
+            hst.Add(AdjBtn(IcFunnel, "Filtre", "Hazır filtreler", s => ShowMenu(s, FilterMenu()), () => FilterMenu()));
+
+            hst.Add(Sep());
+
+            hst.Add(AdjBtn(IcFrame, "Çerçeve", "Marj, köşe yuvarlama ve çerçeve çizgisi (önizlemeli)", s => OpenFrame(0), null));
+            hst.Add(AdjBtn(IcCircle, "Daire", "Görseli daire / elips olarak kırp (köşeler şeffaf olur)", s => CircleCrop(), null));
+            hst.Add(AdjBtn(IcMargin, "Marj", "Görselin etrafına boşluk ekle", s => OpenFrame(1), null));
+            hst.Add(AdjBtn(IcLine, "Çerç.Çizgisi", "Görselin etrafına çizgi ekle", s => OpenFrame(3), null));
+
+            hst.Add(Sep());
+
+            hst.Add(AdjBtn(IcRatio, "Oranla Kır", "Görseli ortadan seçilen en-boy oranına kırp", s => ShowMenu(s, RatioMenu()), () => RatioMenu()));
+        }
+
+        IEnumerable<(string, Action)> RatioMenu()
+        {
+            return new[] {
+                Mi("16:9  (yatay video)", () => CropToRatio(16, 9)),
+                Mi("9:16  (dikey / story)", () => CropToRatio(9, 16)),
+                Mi("1:1  (kare)", () => CropToRatio(1, 1)),
+                Mi("4:3", () => CropToRatio(4, 3)),
+                Mi("3:4", () => CropToRatio(3, 4)),
+                Mi("3:2", () => CropToRatio(3, 2)),
+                Mi("2:3", () => CropToRatio(2, 3)),
+                Mi("4:5  (Instagram)", () => CropToRatio(4, 5)),
+                Mi("21:9  (ultra geniş)", () => CropToRatio(21, 9)) };
+        }
+
+        IEnumerable<(string, Action)> FilterMenu()
+        {
+            return new[] {
+                Mi("Griskala", () => RunOp("Griskala", FxGray)),
+                Mi("Eskitme (sepya)", () => RunOp("Sepya", FxSepia)),
+                Mi("Negatif", () => RunOp("Negatif", (a, W, H) => FxLut(a, v => 255 - v))),
+                Mi("-", null),
+                Mi("Bulanıklaştır (hafif)", () => RunOp("Bulanıklaştırma", (a, W, H) => BlurImage(a, W, H, 2, 2))),
+                Mi("Bulanıklaştır (güçlü)", () => RunOp("Bulanıklaştırma", (a, W, H) => BlurImage(a, W, H, Math.Max(4, Math.Max(W, H) / 100), 3))),
+                Mi("Kabartma", () => RunOp("Kabartma", FxEmboss)),
+                Mi("Kenar bul", () => RunOp("Kenar bulma", FxEdge)),
+                Mi("Karakalem", () => RunOp("Karakalem", FxSketch)),
+                Mi("Posterize", () => RunOp("Posterize", (a, W, H) => FxLut(a, v => (int)(Math.Round(v * 4 / 255.0) * 255 / 4)))),
+                Mi("Solarize", () => RunOp("Solarize", (a, W, H) => FxLut(a, v => v > 127 ? 255 - v : v))),
+                Mi("Gürültü ekle", () => RunOp("Gürültü", FxNoise)),
+                Mi("Mozaik", () => RunOp("Mozaik", FxMosaic)),
+                Mi("Vinyet (köşeleri karart)", () => RunOp("Vinyet", FxVignette)) };
+        }
+
+        // =====================================================================
+        //  Ortak işlem koşucusu
+        // =====================================================================
+        bool PrepOp()
+        {
+            if (!Ready) { status.Text = "Önce bir görsel aç ya da yeni görsel oluştur."; return false; }
+            if (floatObjects.Count > 0) ApplyFloats_Click(null, null);
+            return true;
+        }
+
+        void RunOp(string name, Func<byte[], int, int, byte[]> op)
+        {
+            if (!PrepOp()) return;
+            Push();
+            try
+            {
+                var dst = op(px, w, h);
+                Buffer.BlockCopy(dst, 0, px, 0, px.Length);
+                Refresh();
+                status.Text = name + " uygulandı.";
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("İşlem uygulanamadı: " + ex.Message, name, MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        }
+
+        // =====================================================================
+        //  Bulanıklık çekirdeği (alfa ağırlıklı, ayrılabilir kutu bulanıklığı)
+        // =====================================================================
+        static float[] BlurPremult(byte[] src, int W, int H, int r, int passes)
+        {
+            var d = new float[W * H * 4];
+            var t = new float[W * H * 4];
+            Parallel.For(0, W * H, i =>
+            {
+                int k = i * 4; float al = src[k + 3] / 255f;
+                d[k] = src[k] * al; d[k + 1] = src[k + 1] * al; d[k + 2] = src[k + 2] * al; d[k + 3] = al;
+            });
+            for (int p = 0; p < passes; p++) { BoxPass(d, t, W, H, r, true); BoxPass(t, d, W, H, r, false); }
+            return d;
+        }
+
+        static void BoxPass(float[] s, float[] o, int W, int H, int r, bool horiz)
+        {
+            int len = horiz ? W : H, lines = horiz ? H : W;
+            int stride = horiz ? 4 : W * 4, lineStride = horiz ? W * 4 : 4;
+            float inv = 1f / (2 * r + 1);
+            Parallel.For(0, lines, ln =>
+            {
+                int bas = ln * lineStride;
+                float s0 = 0, s1 = 0, s2 = 0, s3 = 0;
+                for (int j = 0; j <= Math.Min(r, len - 1); j++)
+                {
+                    int k = bas + j * stride; s0 += s[k]; s1 += s[k + 1]; s2 += s[k + 2]; s3 += s[k + 3];
+                }
+                for (int j = 0; j < len; j++)
+                {
+                    int k = bas + j * stride;
+                    o[k] = s0 * inv; o[k + 1] = s1 * inv; o[k + 2] = s2 * inv; o[k + 3] = s3 * inv;
+                    int add = j + r + 1, rem = j - r;
+                    if (add < len) { int q = bas + add * stride; s0 += s[q]; s1 += s[q + 1]; s2 += s[q + 2]; s3 += s[q + 3]; }
+                    if (rem >= 0) { int q = bas + rem * stride; s0 -= s[q]; s1 -= s[q + 1]; s2 -= s[q + 2]; s3 -= s[q + 3]; }
+                }
+            });
+        }
+
+        static byte[] BlurImage(byte[] src, int W, int H, int r, int passes)
+        {
+            var bl = BlurPremult(src, W, H, Math.Max(1, r), passes);
+            var dst = (byte[])src.Clone();
+            Parallel.For(0, H, y =>
+            {
+                for (int x = 0; x < W; x++)
+                {
+                    int k = (y * W + x) * 4;
+                    if (src[k + 3] == 0) continue;
+                    float a = bl[k + 3];
+                    if (a < 1e-4f) continue;
+                    dst[k] = ClampB(bl[k] / a); dst[k + 1] = ClampB(bl[k + 1] / a); dst[k + 2] = ClampB(bl[k + 2] / a);
+                }
+            });
+            return dst;
+        }
+
+        // =====================================================================
+        //  Otom Düzey / Keskinlik / Tazeleme / Arka Işığı
+        // =====================================================================
+        static void HistRange(int[] hst, long clip, out int lo, out int hi)
+        {
+            long acc = 0; lo = 0;
+            for (int v = 0; v < 256; v++) { acc += hst[v]; if (acc > clip) { lo = v; break; } }
+            acc = 0; hi = 255;
+            for (int v = 255; v >= 0; v--) { acc += hst[v]; if (acc > clip) { hi = v; break; } }
+        }
+
+        void AutoLevel(int mode)
+        {
+            string[] names = { "Otomatik düzey", "Otomatik kontrast", "Otomatik renk dengesi" };
+            RunOp(names[mode], (src, W, H) =>
+            {
+                var dst = (byte[])src.Clone();
+                int n = W * H;
+                var hist = new int[4][];
+                for (int c = 0; c < 4; c++) hist[c] = new int[256];
+                long total = 0; double sb = 0, sg = 0, sr = 0;
+                for (int i = 0; i < n; i++)
+                {
+                    int k = i * 4;
+                    if (src[k + 3] == 0) continue;
+                    hist[0][src[k]]++; hist[1][src[k + 1]]++; hist[2][src[k + 2]]++;
+                    hist[3][(int)(0.299 * src[k + 2] + 0.587 * src[k + 1] + 0.114 * src[k])]++;
+                    total++; sb += src[k]; sg += src[k + 1]; sr += src[k + 2];
+                }
+                if (total == 0) return dst;
+                var lut = new byte[3][];
+                for (int c = 0; c < 3; c++) lut[c] = new byte[256];
+                if (mode == 2)
+                {
+                    double mean = (sb + sg + sr) / (3.0 * total);
+                    double[] gain = { mean / Math.Max(1, sb / total), mean / Math.Max(1, sg / total), mean / Math.Max(1, sr / total) };
+                    for (int c = 0; c < 3; c++)
+                        for (int v = 0; v < 256; v++) lut[c][v] = ClampB(v * gain[c]);
+                }
+                else
+                {
+                    long clip = (long)(total * 0.005);
+                    for (int c = 0; c < 3; c++)
+                    {
+                        int lo, hi;
+                        HistRange(hist[mode == 0 ? c : 3], clip, out lo, out hi);
+                        if (hi - lo < 8) { lo = 0; hi = 255; }
+                        for (int v = 0; v < 256; v++) lut[c][v] = ClampB((v - lo) * 255.0 / (hi - lo));
+                    }
+                }
+                Parallel.For(0, n, i =>
+                {
+                    int k = i * 4;
+                    if (src[k + 3] == 0) return;
+                    dst[k] = lut[0][src[k]]; dst[k + 1] = lut[1][src[k + 1]]; dst[k + 2] = lut[2][src[k + 2]];
+                });
+                return dst;
+            });
+        }
+
+        void Sharpen(string name, int radius, double amount)
+        {
+            RunOp(name, (src, W, H) =>
+            {
+                var bl = BlurPremult(src, W, H, radius, 2);
+                var dst = (byte[])src.Clone();
+                Parallel.For(0, H, y =>
+                {
+                    for (int x = 0; x < W; x++)
+                    {
+                        int k = (y * W + x) * 4;
+                        if (src[k + 3] == 0) continue;
+                        float a = bl[k + 3];
+                        for (int c = 0; c < 3; c++)
+                        {
+                            double b = a > 1e-4f ? bl[k + c] / a : src[k + c];
+                            dst[k + c] = ClampB(src[k + c] + (src[k + c] - b) * amount);
+                        }
+                    }
+                });
+                return dst;
+            });
+        }
+
+        // Tazeleme: parlak bölgelerden yumuşak ışıltı (bloom) + hafif canlılık.
+        void Bloom(string name, double k0)
+        {
+            RunOp(name, (src, W, H) =>
+            {
+                int r = Math.Max(2, Math.Max(W, H) / 70);
+                var bl = BlurPremult(src, W, H, r, 3);
+                var dst = (byte[])src.Clone();
+                double sat = 1 + 0.15 * k0;
+                Parallel.For(0, H, y =>
+                {
+                    var o = new double[3];
+                    for (int x = 0; x < W; x++)
+                    {
+                        int k = (y * W + x) * 4;
+                        if (src[k + 3] == 0) continue;
+                        float a = bl[k + 3];
+                        for (int c = 0; c < 3; c++)
+                        {
+                            double s = src[k + c] / 255.0;
+                            double b = a > 1e-4f ? bl[k + c] / a / 255.0 : s;
+                            double glow = Math.Max(0, (b - 0.35) / 0.65);
+                            o[c] = 1 - (1 - s) * (1 - glow * k0);
+                        }
+                        double l = 0.114 * o[0] + 0.587 * o[1] + 0.299 * o[2];
+                        for (int c = 0; c < 3; c++) dst[k + c] = ClampB((l + (o[c] - l) * sat) * 255.0);
+                    }
+                });
+                return dst;
+            });
+        }
+
+        // Arka ışığı: karanlık bölgeleri parlak bölgelere dokunmadan aydınlatır.
+        void Backlight(string name, double k0)
+        {
+            RunOp(name, (src, W, H) =>
+            {
+                var lut = new byte[256][];
+                for (int l = 0; l < 256; l++)
+                {
+                    double sh = 1 - l / 255.0; sh *= sh;
+                    double e = 1 - 0.6 * k0 * sh;
+                    lut[l] = new byte[256];
+                    for (int v = 0; v < 256; v++) lut[l][v] = ClampB(Math.Pow(v / 255.0, e) * 255.0);
+                }
+                var dst = (byte[])src.Clone();
+                Parallel.For(0, W * H, i =>
+                {
+                    int k = i * 4;
+                    if (src[k + 3] == 0) return;
+                    int l = (int)(0.299 * src[k + 2] + 0.587 * src[k + 1] + 0.114 * src[k]);
+                    var t = lut[l];
+                    dst[k] = t[src[k]]; dst[k + 1] = t[src[k + 1]]; dst[k + 2] = t[src[k + 2]];
+                });
+                return dst;
+            });
+        }
+
+        // =====================================================================
+        //  Filtreler
+        // =====================================================================
+        static byte[] FxLut(byte[] src, Func<int, int> f)
+        {
+            var lut = new byte[256];
+            for (int v = 0; v < 256; v++) lut[v] = ClampB(f(v));
+            var dst = (byte[])src.Clone();
+            Parallel.For(0, src.Length / 4, i =>
+            {
+                int k = i * 4;
+                if (src[k + 3] == 0) return;
+                dst[k] = lut[src[k]]; dst[k + 1] = lut[src[k + 1]]; dst[k + 2] = lut[src[k + 2]];
+            });
+            return dst;
+        }
+
+        static byte[] FxGray(byte[] src, int W, int H)
+        {
+            var dst = (byte[])src.Clone();
+            Parallel.For(0, W * H, i =>
+            {
+                int k = i * 4;
+                if (src[k + 3] == 0) return;
+                byte l = ClampB(0.299 * src[k + 2] + 0.587 * src[k + 1] + 0.114 * src[k]);
+                dst[k] = dst[k + 1] = dst[k + 2] = l;
+            });
+            return dst;
+        }
+
+        static byte[] FxSepia(byte[] src, int W, int H)
+        {
+            var dst = (byte[])src.Clone();
+            Parallel.For(0, W * H, i =>
+            {
+                int k = i * 4;
+                if (src[k + 3] == 0) return;
+                double b = src[k], g = src[k + 1], r = src[k + 2];
+                dst[k + 2] = ClampB(0.393 * r + 0.769 * g + 0.189 * b);
+                dst[k + 1] = ClampB(0.349 * r + 0.686 * g + 0.168 * b);
+                dst[k] = ClampB(0.272 * r + 0.534 * g + 0.131 * b);
+            });
+            return dst;
+        }
+
+        static float[] Luma(byte[] src, int W, int H)
+        {
+            var g = new float[W * H];
+            Parallel.For(0, W * H, i =>
+            {
+                int k = i * 4;
+                g[i] = (float)(0.299 * src[k + 2] + 0.587 * src[k + 1] + 0.114 * src[k]);
+            });
+            return g;
+        }
+
+        static float Gs(float[] g, int W, int H, int x, int y)
+        {
+            x = x < 0 ? 0 : x >= W ? W - 1 : x;
+            y = y < 0 ? 0 : y >= H ? H - 1 : y;
+            return g[y * W + x];
+        }
+
+        static byte[] FxEmboss(byte[] src, int W, int H)
+        {
+            var g = Luma(src, W, H);
+            var dst = (byte[])src.Clone();
+            Parallel.For(0, H, y =>
+            {
+                for (int x = 0; x < W; x++)
+                {
+                    int k = (y * W + x) * 4;
+                    if (src[k + 3] == 0) continue;
+                    double v = 128 - 2 * Gs(g, W, H, x - 1, y - 1) - Gs(g, W, H, x, y - 1) - Gs(g, W, H, x - 1, y)
+                        + Gs(g, W, H, x, y) + Gs(g, W, H, x + 1, y) + Gs(g, W, H, x, y + 1) + 2 * Gs(g, W, H, x + 1, y + 1);
+                    dst[k] = dst[k + 1] = dst[k + 2] = ClampB(v);
+                }
+            });
+            return dst;
+        }
+
+        static byte[] FxEdge(byte[] src, int W, int H)
+        {
+            var g = Luma(src, W, H);
+            var dst = (byte[])src.Clone();
+            Parallel.For(0, H, y =>
+            {
+                for (int x = 0; x < W; x++)
+                {
+                    int k = (y * W + x) * 4;
+                    if (src[k + 3] == 0) continue;
+                    double gx = -Gs(g, W, H, x - 1, y - 1) - 2 * Gs(g, W, H, x - 1, y) - Gs(g, W, H, x - 1, y + 1)
+                        + Gs(g, W, H, x + 1, y - 1) + 2 * Gs(g, W, H, x + 1, y) + Gs(g, W, H, x + 1, y + 1);
+                    double gy = -Gs(g, W, H, x - 1, y - 1) - 2 * Gs(g, W, H, x, y - 1) - Gs(g, W, H, x + 1, y - 1)
+                        + Gs(g, W, H, x - 1, y + 1) + 2 * Gs(g, W, H, x, y + 1) + Gs(g, W, H, x + 1, y + 1);
+                    dst[k] = dst[k + 1] = dst[k + 2] = ClampB(Math.Sqrt(gx * gx + gy * gy));
+                }
+            });
+            return dst;
+        }
+
+        static byte[] FxSketch(byte[] src, int W, int H)
+        {
+            var g = Luma(src, W, H);
+            var inv = new byte[src.Length];
+            Parallel.For(0, W * H, i =>
+            {
+                int k = i * 4;
+                byte v = ClampB(255 - g[i]);
+                inv[k] = inv[k + 1] = inv[k + 2] = v; inv[k + 3] = 255;
+            });
+            var bl = BlurPremult(inv, W, H, Math.Max(2, Math.Max(W, H) / 150), 2);
+            var dst = (byte[])src.Clone();
+            Parallel.For(0, H, y =>
+            {
+                for (int x = 0; x < W; x++)
+                {
+                    int i = y * W + x, k = i * 4;
+                    if (src[k + 3] == 0) continue;
+                    double b = bl[k + 3] > 1e-4f ? bl[k] / bl[k + 3] : 255;
+                    double v = Math.Min(255, g[i] * 255.0 / Math.Max(1, 256 - b));
+                    dst[k] = dst[k + 1] = dst[k + 2] = ClampB(v);
+                }
+            });
+            return dst;
+        }
+
+        static byte[] FxNoise(byte[] src, int W, int H)
+        {
+            var dst = (byte[])src.Clone();
+            Parallel.For(0, H, y =>
+            {
+                for (int x = 0; x < W; x++)
+                {
+                    int k = (y * W + x) * 4;
+                    if (src[k + 3] == 0) continue;
+                    double n = ((Hash(x, y, 3) % 1000) / 1000.0 - 0.5) * 70;
+                    dst[k] = ClampB(src[k] + n); dst[k + 1] = ClampB(src[k + 1] + n); dst[k + 2] = ClampB(src[k + 2] + n);
+                }
+            });
+            return dst;
+        }
+
+        static byte[] FxVignette(byte[] src, int W, int H)
+        {
+            var dst = (byte[])src.Clone();
+            double cx = (W - 1) / 2.0, cy = (H - 1) / 2.0;
+            Parallel.For(0, H, y =>
+            {
+                double dy = (y - cy) / Math.Max(1, cy);
+                for (int x = 0; x < W; x++)
+                {
+                    int k = (y * W + x) * 4;
+                    if (src[k + 3] == 0) continue;
+                    double dx = (x - cx) / Math.Max(1, cx);
+                    double f = Math.Max(0, 1 - 0.75 * ((dx * dx + dy * dy) / 2.0));
+                    dst[k] = ClampB(src[k] * f); dst[k + 1] = ClampB(src[k + 1] * f); dst[k + 2] = ClampB(src[k + 2] * f);
+                }
+            });
+            return dst;
+        }
+
+        static byte[] FxMosaic(byte[] src, int W, int H)
+        {
+            int n = Math.Max(4, Math.Max(W, H) / 80);
+            var dst = (byte[])src.Clone();
+            int rows = (H + n - 1) / n, cols = (W + n - 1) / n;
+            Parallel.For(0, rows, by =>
+            {
+                for (int bx = 0; bx < cols; bx++)
+                {
+                    int x0 = bx * n, y0 = by * n, x1 = Math.Min(W, x0 + n), y1 = Math.Min(H, y0 + n);
+                    long sb = 0, sg = 0, sr = 0; int cnt = 0;
+                    for (int yy = y0; yy < y1; yy++)
+                        for (int xx = x0; xx < x1; xx++)
+                        {
+                            int k = (yy * W + xx) * 4;
+                            if (src[k + 3] == 0) continue;
+                            sb += src[k]; sg += src[k + 1]; sr += src[k + 2]; cnt++;
+                        }
+                    if (cnt == 0) continue;
+                    byte cb = (byte)(sb / cnt), cg = (byte)(sg / cnt), cr = (byte)(sr / cnt);
+                    for (int yy = y0; yy < y1; yy++)
+                        for (int xx = x0; xx < x1; xx++)
+                        {
+                            int k = (yy * W + xx) * 4;
+                            if (src[k + 3] == 0) continue;
+                            dst[k] = cb; dst[k + 1] = cg; dst[k + 2] = cr;
+                        }
+                }
+            });
+            return dst;
+        }
+
+        // =====================================================================
+        //  Orana göre kırp
+        // =====================================================================
+        void CropToRatio(int a, int b)
+        {
+            if (!PrepOp()) return;
+            double target = (double)a / b;
+            int nw = w, nh = h;
+            if ((double)w / h > target) nw = (int)Math.Round(h * target);
+            else nh = (int)Math.Round(w / target);
+            nw = Math.Max(1, Math.Min(w, nw)); nh = Math.Max(1, Math.Min(h, nh));
+            if (nw == w && nh == h) { status.Text = "Görsel zaten " + a + ":" + b + " oranında."; return; }
+            int x0 = (w - nw) / 2, y0 = (h - nh) / 2;
+            Push();
+            var n = new byte[nw * nh * 4];
+            for (int y = 0; y < nh; y++)
+                Buffer.BlockCopy(px, ((y0 + y) * w + x0) * 4, n, y * nw * 4, nw * 4);
+            haveSrc = false; ClearFloats();
+            SetImage(n, nw, nh);
+            FitZoom(false);
+            status.Text = $"{a}:{b} oranına kırpıldı: {w} × {h} px";
+        }
+
+        // =====================================================================
+        //  Parlak, Renk
+        // =====================================================================
+        sealed class ColorAdj
+        {
+            public double Bri, Con, Sat, Hue, Temp, Gam;   // hepsi -100..100 (Hue: -180..180)
+        }
+
+        static void ApplyColorAdj(byte[] src, byte[] dst, int W, int H, ColorAdj a)
+        {
+            double bri = a.Bri / 100.0 * 0.5;
+            double con = 1 + a.Con / 100.0;
+            double sat = 1 + a.Sat / 100.0;
+            double tmp = a.Temp / 100.0 * 0.15;
+            double ig = 1.0 / Math.Pow(2, a.Gam / 100.0);
+            bool useHue = Math.Abs(a.Hue) > 0.01, useGam = Math.Abs(a.Gam) > 0.01;
+            double ang = a.Hue * Math.PI / 180.0, cs = Math.Cos(ang), sn = Math.Sin(ang);
+            double m00 = .213 + cs * .787 - sn * .213, m01 = .715 - cs * .715 - sn * .715, m02 = .072 - cs * .072 + sn * .928;
+            double m10 = .213 - cs * .213 + sn * .143, m11 = .715 + cs * .285 + sn * .140, m12 = .072 - cs * .072 - sn * .283;
+            double m20 = .213 - cs * .213 - sn * .787, m21 = .715 - cs * .715 + sn * .715, m22 = .072 + cs * .928 + sn * .072;
+            Parallel.For(0, H, y =>
+            {
+                for (int x = 0; x < W; x++)
+                {
+                    int k = (y * W + x) * 4;
+                    byte al = src[k + 3];
+                    if (al == 0) { dst[k] = src[k]; dst[k + 1] = src[k + 1]; dst[k + 2] = src[k + 2]; dst[k + 3] = 0; continue; }
+                    double r = src[k + 2] / 255.0, g = src[k + 1] / 255.0, b = src[k] / 255.0;
+                    if (tmp != 0) { r = Cl01(r + tmp); b = Cl01(b - tmp); }
+                    if (useGam) { r = Math.Pow(r, ig); g = Math.Pow(g, ig); b = Math.Pow(b, ig); }
+                    if (useHue)
+                    {
+                        double nr = m00 * r + m01 * g + m02 * b, ng = m10 * r + m11 * g + m12 * b, nb = m20 * r + m21 * g + m22 * b;
+                        r = Cl01(nr); g = Cl01(ng); b = Cl01(nb);
+                    }
+                    double l = .299 * r + .587 * g + .114 * b;
+                    r = l + (r - l) * sat; g = l + (g - l) * sat; b = l + (b - l) * sat;
+                    r = (r + bri - .5) * con + .5; g = (g + bri - .5) * con + .5; b = (b + bri - .5) * con + .5;
+                    dst[k] = ClampB(Cl01(b) * 255); dst[k + 1] = ClampB(Cl01(g) * 255); dst[k + 2] = ClampB(Cl01(r) * 255); dst[k + 3] = al;
+                }
+            });
+        }
+
+        void OpenColorAdjust()
+        {
+            if (!PrepOp()) return;
+            var dlg = new BrightColorWindow(this, px, w, h);
+            if (dlg.ShowDialog() != true) return;
+            QuickAdj("Parlaklık / renk", dlg.Result);
+        }
+
+        void QuickAdj(string name, ColorAdj adj)
+        {
+            RunOp(name, (s, W, H) => { var d = new byte[s.Length]; ApplyColorAdj(s, d, W, H, adj); return d; });
+        }
+
+        sealed class BrightColorWindow : Window
+        {
+            readonly byte[] prevSrc;
+            readonly int pw, ph;
+            readonly Image preview;
+            readonly Slider slBri, slCon, slSat, slHue, slTmp, slGam;
+            readonly CheckBox cbPrev;
+            bool ready;
+
+            public ColorAdj Result
+            {
+                get
+                {
+                    return new ColorAdj { Bri = slBri.Value, Con = slCon.Value, Sat = slSat.Value, Hue = slHue.Value, Temp = slTmp.Value, Gam = slGam.Value };
+                }
+            }
+
+            public BrightColorWindow(Window owner, byte[] src, int sw, int sh)
+            {
+                Owner = owner;
+                Title = "Parlaklık ve Renk";
+                Width = 920; Height = 640; MinWidth = 740; MinHeight = 580;
+                WindowStartupLocation = WindowStartupLocation.CenterOwner;
+                ShowInTaskbar = false;
+                Background = new SolidColorBrush(DlgBg);
+                Foreground = Brushes.White;
+
+                var pv = Downscale(src, sw, sh, 640);
+                prevSrc = pv.p; pw = pv.w; ph = pv.h;
+
+                var root = new Grid { Margin = new Thickness(16) };
+                root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(320) });
+
+                preview = new Image { Stretch = Stretch.Uniform, Margin = new Thickness(10) };
+                RenderOptions.SetBitmapScalingMode(preview, BitmapScalingMode.HighQuality);
+                root.Children.Add(new Border
+                {
+                    Background = CheckerBrush(),
+                    CornerRadius = new CornerRadius(10),
+                    Margin = new Thickness(0, 0, 16, 0),
+                    ClipToBounds = true,
+                    Child = preview
+                });
+
+                var right = new StackPanel();
+                Grid.SetColumn(right, 1);
+                right.Children.Add(DlgLabel("PARLAKLIK VE RENK"));
+                Action ch = () => { if (ready) UpdatePreview(); };
+                slBri = AddSliderRow(right, owner, "Parlaklık", -100, 100, 0, ch);
+                slCon = AddSliderRow(right, owner, "Kontrast", -100, 100, 0, ch);
+                slSat = AddSliderRow(right, owner, "Doygunluk", -100, 100, 0, ch);
+                slHue = AddSliderRow(right, owner, "Ton (renk çarkı)", -180, 180, 0, ch);
+                slTmp = AddSliderRow(right, owner, "Sıcaklık (soğuk ↔ sıcak)", -100, 100, 0, ch);
+                slGam = AddSliderRow(right, owner, "Gama (orta tonlar)", -100, 100, 0, ch);
+
+                cbPrev = MkCheck(owner, "Önizleme", true);
+                cbPrev.Click += (s, e) => UpdatePreview();
+                right.Children.Add(cbPrev);
+
+                var reset = MkBtn("Sıfırla"); reset.HorizontalAlignment = HorizontalAlignment.Left; reset.Margin = new Thickness(0, 16, 0, 0);
+                reset.Click += (s, e) =>
+                {
+                    ready = false;
+                    slBri.Value = slCon.Value = slSat.Value = slHue.Value = slTmp.Value = slGam.Value = 0;
+                    ready = true; UpdatePreview();
+                };
+                right.Children.Add(reset);
+
+                var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 26, 0, 0) };
+                var cancel = MkBtn("İptal"); cancel.MinWidth = 90; cancel.IsCancel = true;
+                var ok = MkBtn("Uygula", true); ok.MinWidth = 100; ok.IsDefault = true;
+                ok.Click += (s, e) => DialogResult = true;
+                buttons.Children.Add(cancel); buttons.Children.Add(ok);
+                right.Children.Add(buttons);
+
+                root.Children.Add(right);
+                Content = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = root };
+                ready = true;
+                UpdatePreview();
+            }
+
+            void UpdatePreview()
+            {
+                byte[] shown = prevSrc;
+                if (cbPrev.IsChecked == true)
+                {
+                    shown = new byte[prevSrc.Length];
+                    ApplyColorAdj(prevSrc, shown, pw, ph, Result);
+                }
+                var bs = BitmapSource.Create(pw, ph, 96, 96, PixelFormats.Bgra32, null, shown, pw * 4);
+                bs.Freeze();
+                preview.Source = bs;
+            }
+        }
+
+        // =====================================================================
+        //  Çerçeve / Marj / Çerçeve çizgisi / Daire
+        // =====================================================================
+        static double Sdf(double x, double y, double hw, double hh, double rad, bool ellipse)
+        {
+            if (ellipse)
+            {
+                double a = Math.Max(0.5, hw), b = Math.Max(0.5, hh);
+                double k = Math.Sqrt((x * x) / (a * a) + (y * y) / (b * b));
+                return (k - 1) * Math.Min(a, b);
+            }
+            double qx = Math.Abs(x) - (hw - rad), qy = Math.Abs(y) - (hh - rad);
+            double ox = Math.Max(qx, 0), oy = Math.Max(qy, 0);
+            return Math.Sqrt(ox * ox + oy * oy) + Math.Min(Math.Max(qx, qy), 0) - rad;
+        }
+
+        // Düzen:  [marj m][çizgi L][fotoğraf]  — köşeler yumuşak kenarlı (anti-alias).
+        static (byte[] p, int w, int h) RenderFrame(byte[] src, int sw, int sh, int m, int L, double radius,
+            bool ellipse, Color mc, bool marginTransparent, Color lc)
+        {
+            int off = m + L;
+            int nw = sw + 2 * off, nh = sh + 2 * off;
+            var dst = new byte[checked(nw * nh * 4)];
+            double hw = sw / 2.0, hh = sh / 2.0, cx = nw / 2.0, cy = nh / 2.0;
+            double R = ellipse ? 0 : Math.Max(0, Math.Min(radius, Math.Min(hw, hh)));
+            double ma = marginTransparent ? 0 : 1;
+            double mr = mc.R / 255.0, mg = mc.G / 255.0, mb = mc.B / 255.0;
+            double lr = lc.R / 255.0, lg = lc.G / 255.0, lb = lc.B / 255.0;
+            Parallel.For(0, nh, y =>
+            {
+                for (int x = 0; x < nw; x++)
+                {
+                    double dx = x + 0.5 - cx, dy = y + 0.5 - cy;
+                    double covP = Cl01(0.5 - Sdf(dx, dy, hw, hh, R, ellipse));
+                    double a = ma, r = mr * ma, g = mg * ma, b = mb * ma;
+                    if (L > 0)
+                    {
+                        double covL = Cl01(0.5 - Sdf(dx, dy, hw + L, hh + L, R + L, ellipse));
+                        if (covL > 0)
+                        {
+                            r = lr * covL + r * (1 - covL); g = lg * covL + g * (1 - covL); b = lb * covL + b * (1 - covL);
+                            a = covL + a * (1 - covL);
+                        }
+                    }
+                    if (covP > 0)
+                    {
+                        int sx = Math.Max(0, Math.Min(sw - 1, x - off)), sy = Math.Max(0, Math.Min(sh - 1, y - off));
+                        int k = (sy * sw + sx) * 4;
+                        double sa = src[k + 3] / 255.0 * covP;
+                        if (sa > 0)
+                        {
+                            r = src[k + 2] / 255.0 * sa + r * (1 - sa);
+                            g = src[k + 1] / 255.0 * sa + g * (1 - sa);
+                            b = src[k] / 255.0 * sa + b * (1 - sa);
+                            a = sa + a * (1 - sa);
+                        }
+                    }
+                    int o = (y * nw + x) * 4;
+                    if (a > 1e-6)
+                    {
+                        dst[o] = ClampB(b / a * 255); dst[o + 1] = ClampB(g / a * 255); dst[o + 2] = ClampB(r / a * 255); dst[o + 3] = ClampB(a * 255);
+                    }
+                }
+            });
+            return (dst, nw, nh);
+        }
+
+        void OpenFrame(int startPreset)
+        {
+            if (!PrepOp()) return;
+            var dlg = new FrameWindow(this, px, w, h, startPreset);
+            if (dlg.ShowDialog() != true) return;
+            ApplyFrame(dlg.M, dlg.L, dlg.RadiusPx, dlg.Circle, dlg.MarginColor, dlg.MarginTransparent, dlg.LineColor, "Çerçeve");
+        }
+
+        void CircleCrop()
+        {
+            if (!PrepOp()) return;
+            ApplyFrame(0, 0, 0, true, Colors.Black, true, Colors.White, "Daire kırpma");
+        }
+
+        void ApplyFrame(int m, int l, double radius, bool circle, Color mc, bool mt, Color lc, string name)
+        {
+            long nw = (long)w + 2L * (m + l), nh = (long)h + 2L * (m + l);
+            if (nw > 16000 || nh > 16000)
+            {
+                MessageBox.Show("Sonuç görsel çok büyük olurdu (en fazla 16000 piksel).", name, MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            Push();
+            var r = RenderFrame(px, w, h, m, l, radius, circle, mc, mt, lc);
+            haveSrc = false; ClearFloats();
+            SetImage(r.p, r.w, r.h);
+            FitZoom(false);
+            status.Text = name + " uygulandı: " + w + " × " + h + " px";
+        }
+
+        sealed class FrameWindow : Window
+        {
+            // ad, marj %, çizgi %, köşe %, daire, marj rengi, çizgi rengi, şeffaf marj
+            static readonly (string Name, double M, double L, double R, bool Circle, Color MC, Color LC, bool T)[] Presets =
+            {
+                ("Çerçeve yok", 0, 0, 0, false, Colors.White, Colors.White, false),
+                ("Beyaz çerçeve", 4, 0, 0, false, Colors.White, Colors.White, false),
+                ("Siyah çerçeve", 4, 0, 0, false, Colors.Black, Colors.White, false),
+                ("İnce çizgi", 0, 1.2, 0, false, Colors.White, Colors.White, false),
+                ("Yuvarlak köşe", 0, 0, 14, false, Colors.White, Colors.White, true),
+                ("Daire / elips", 0, 0, 0, true, Colors.White, Colors.White, true),
+                ("Altın çerçeve", 3, 1.2, 0, false, Color.FromRgb(20, 20, 20), Color.FromRgb(212, 175, 55), false),
+                ("Kart", 5, 0, 4, false, Colors.White, Colors.White, false)
+            };
+
+            readonly byte[] prevSrc;
+            readonly int sw, sh, pw, ph, baseSide;
+            readonly Image preview;
+            readonly TextBlock info;
+            readonly Slider slM, slL, slR;
+            readonly CheckBox cbTransp;
+            readonly Border swM, swL;
+            Color mColor = Colors.White, lColor = Colors.White;
+            bool circle, ready;
+
+            public int M { get { return (int)Math.Round(slM.Value); } }
+            public int L { get { return (int)Math.Round(slL.Value); } }
+            public double RadiusPx { get { return slR.Value / 100.0 * Math.Min(sw, sh) / 2.0; } }
+            public bool Circle { get { return circle; } }
+            public Color MarginColor { get { return mColor; } }
+            public bool MarginTransparent { get { return cbTransp.IsChecked == true; } }
+            public Color LineColor { get { return lColor; } }
+
+            public FrameWindow(Window owner, byte[] src, int srcW, int srcH, int startPreset)
+            {
+                Owner = owner;
+                Title = "Çerçeve";
+                Width = 960; Height = 680; MinWidth = 780; MinHeight = 600;
+                WindowStartupLocation = WindowStartupLocation.CenterOwner;
+                ShowInTaskbar = false;
+                Background = new SolidColorBrush(DlgBg);
+                Foreground = Brushes.White;
+
+                sw = srcW; sh = srcH; baseSide = Math.Min(srcW, srcH);
+                var pv = Downscale(src, srcW, srcH, 560);
+                prevSrc = pv.p; pw = pv.w; ph = pv.h;
+
+                var root = new Grid { Margin = new Thickness(16) };
+                root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(330) });
+
+                preview = new Image { Stretch = Stretch.Uniform, Margin = new Thickness(14) };
+                RenderOptions.SetBitmapScalingMode(preview, BitmapScalingMode.HighQuality);
+                root.Children.Add(new Border
+                {
+                    Background = CheckerBrush(),
+                    CornerRadius = new CornerRadius(10),
+                    Margin = new Thickness(0, 0, 16, 0),
+                    ClipToBounds = true,
+                    Child = preview
+                });
+
+                var right = new StackPanel();
+                Grid.SetColumn(right, 1);
+
+                right.Children.Add(DlgLabel("HAZIR ÇERÇEVE"));
+                var chips = new WrapPanel { Margin = new Thickness(-3, 0, 0, 0) };
+                for (int i = 0; i < Presets.Length; i++)
+                {
+                    int idx = i;
+                    var b = MkBtn(Presets[i].Name); b.Padding = new Thickness(10, 5, 10, 5); b.FontSize = 12;
+                    b.Click += (s, e) => ApplyPreset(idx);
+                    chips.Children.Add(b);
+                }
+                right.Children.Add(chips);
+
+                right.Children.Add(DlgLabel("MARJ", 14));
+                int mMax = Math.Max(20, baseSide / 3), lMax = Math.Max(10, baseSide / 8);
+                slM = AddSliderRow(right, owner, "Marj (piksel)", 0, mMax, 0, () => { if (ready) Update(); });
+                swM = new Border
+                {
+                    Width = 28,
+                    Height = 28,
+                    CornerRadius = new CornerRadius(6),
+                    Background = new SolidColorBrush(mColor),
+                    BorderBrush = Br(136, 136, 136),
+                    BorderThickness = new Thickness(1),
+                    Cursor = Cursors.Hand,
+                    ToolTip = "Marj rengi",
+                    Margin = new Thickness(0, 0, 10, 0)
+                };
+                swM.MouseLeftButtonDown += (s, e) =>
+                {
+                    var r = ColorPickerWindow.Pick(this, mColor);
+                    if (r.HasValue) { mColor = Color.FromRgb(r.Value.R, r.Value.G, r.Value.B); swM.Background = new SolidColorBrush(mColor); cbTransp.IsChecked = false; Update(); }
+                };
+                cbTransp = MkCheck(owner, "Şeffaf marj", false);
+                cbTransp.Margin = new Thickness(0);
+                cbTransp.VerticalAlignment = VerticalAlignment.Center;
+                cbTransp.Click += (s, e) => Update();
+                var mRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 0) };
+                mRow.Children.Add(swM); mRow.Children.Add(cbTransp);
+                right.Children.Add(mRow);
+
+                right.Children.Add(DlgLabel("ÇERÇEVE ÇİZGİSİ", 14));
+                slL = AddSliderRow(right, owner, "Çizgi kalınlığı (piksel)", 0, lMax, 0, () => { if (ready) Update(); });
+                swL = new Border
+                {
+                    Width = 28,
+                    Height = 28,
+                    CornerRadius = new CornerRadius(6),
+                    Background = new SolidColorBrush(lColor),
+                    BorderBrush = Br(136, 136, 136),
+                    BorderThickness = new Thickness(1),
+                    Cursor = Cursors.Hand,
+                    ToolTip = "Çizgi rengi",
+                    Margin = new Thickness(0, 8, 0, 0),
+                    HorizontalAlignment = HorizontalAlignment.Left
+                };
+                swL.MouseLeftButtonDown += (s, e) =>
+                {
+                    var r = ColorPickerWindow.Pick(this, lColor);
+                    if (r.HasValue) { lColor = Color.FromRgb(r.Value.R, r.Value.G, r.Value.B); swL.Background = new SolidColorBrush(lColor); Update(); }
+                };
+                right.Children.Add(swL);
+
+                right.Children.Add(DlgLabel("KÖŞE", 14));
+                slR = AddSliderRow(right, owner, "Köşe yuvarlama (%)", 0, 100, 0, () => { if (ready) { circle = false; Update(); } });
+                var daire = MkBtn("Daire / elips yap"); daire.HorizontalAlignment = HorizontalAlignment.Left; daire.Margin = new Thickness(0, 8, 0, 0);
+                daire.Click += (s, e) => { circle = true; Update(); };
+                right.Children.Add(daire);
+
+                info = new TextBlock { Foreground = Br(142, 142, 147), Margin = new Thickness(0, 16, 0, 0) };
+                right.Children.Add(info);
+
+                var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 22, 0, 0) };
+                var cancel = MkBtn("İptal"); cancel.MinWidth = 90; cancel.IsCancel = true;
+                var ok = MkBtn("Uygula", true); ok.MinWidth = 100; ok.IsDefault = true;
+                ok.Click += (s, e) => DialogResult = true;
+                buttons.Children.Add(cancel); buttons.Children.Add(ok);
+                right.Children.Add(buttons);
+
+                root.Children.Add(right);
+                Content = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = root };
+
+                ready = true;
+                ApplyPreset(Math.Max(0, Math.Min(Presets.Length - 1, startPreset)));
+            }
+
+            void ApplyPreset(int i)
+            {
+                var p = Presets[i];
+                ready = false;
+                slM.Value = Math.Min(slM.Maximum, Math.Round(baseSide * p.M / 100.0));
+                slL.Value = Math.Min(slL.Maximum, Math.Round(baseSide * p.L / 100.0));
+                slR.Value = p.R;
+                circle = p.Circle;
+                mColor = p.MC; lColor = p.LC;
+                swM.Background = new SolidColorBrush(mColor);
+                swL.Background = new SolidColorBrush(lColor);
+                cbTransp.IsChecked = p.T;
+                ready = true;
+                Update();
+            }
+
+            void Update()
+            {
+                double s = (double)pw / sw;
+                int m = (int)Math.Round(M * s);
+                int l = L > 0 ? Math.Max(1, (int)Math.Round(L * s)) : 0;
+                var r = RenderFrame(prevSrc, pw, ph, m, l, RadiusPx * s, circle, mColor, MarginTransparent, lColor);
+                var bs = BitmapSource.Create(r.w, r.h, 96, 96, PixelFormats.Bgra32, null, r.p, r.w * 4);
+                bs.Freeze();
+                preview.Source = bs;
+                info.Text = "Sonuç: " + (sw + 2 * (M + L)) + " × " + (sh + 2 * (M + L)) + " px" + (circle ? "  •  daire/elips kırpma" : "");
+            }
+        }
+
     }
 }
